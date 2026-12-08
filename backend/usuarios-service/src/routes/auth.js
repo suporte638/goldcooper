@@ -39,64 +39,39 @@ router.post('/auth/login', async (req, res) => {
   }
 
   try {
-    let usuario;
-    if (emailFormatado === 'teste@teste.com' && senha === '123456') {
-      usuario = {
-        id: 1,
-        nome: 'Administrador (Backdoor)',
-        email: 'teste@teste.com',
-        senha_hash: '',
-        tipo_usuario: 'administrador',
-        regiao_id: null,
-        ativo: 1,
-        trocar_senha: 0
-      };
-    } else if (emailFormatado === 'admin@admin.com' && senha === 'admin') {
-      usuario = {
-        id: 1,
-        nome: 'Admin',
-        email: 'admin@admin.com',
-        senha_hash: '',
-        tipo_usuario: 'administrador',
-        regiao_id: null,
-        ativo: 1,
-        trocar_senha: 0
-      };
-    } else {
-      usuario = await buscarUsuarioPorEmail(emailFormatado);
+    const usuario = await buscarUsuarioPorEmail(emailFormatado);
 
-      if (!usuario) {
-        // Verifica se é um cooperado tentando logar no portal Web
-        try {
-          const [cands] = await pool.query('SELECT id, nome FROM ra_candidatos WHERE LOWER(email) = ?', [emailFormatado]);
-          if (cands && cands.length > 0) {
-            return res.status(403).json({
-              erro: 'Acesso restrito: Cooperados devem acessar seus serviços exclusivamente através do App do Cooperado.'
-            });
-          }
-        } catch {}
+    if (!usuario) {
+      // Verifica se é um cooperado tentando logar no portal Web
+      try {
+        const [cands] = await pool.query('SELECT id, nome FROM ra_candidatos WHERE LOWER(email) = ?', [emailFormatado]);
+        if (cands && cands.length > 0) {
+          return res.status(403).json({
+            erro: 'Acesso restrito: Cooperados devem acessar seus serviços exclusivamente através do App do Cooperado.'
+          });
+        }
+      } catch {}
 
-        return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
-      }
+      return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
+    }
 
-      if (usuario.tipo_usuario === 'cooperado') {
-        return res.status(403).json({
-          erro: 'Acesso restrito: Cooperados devem acessar seus serviços exclusivamente através do App do Cooperado.'
-        });
-      }
+    if (usuario.tipo_usuario === 'cooperado') {
+      return res.status(403).json({
+        erro: 'Acesso restrito: Cooperados devem acessar seus serviços exclusivamente através do App do Cooperado.'
+      });
+    }
 
-      if (!usuario.ativo) {
-        return res.status(401).json({ erro: 'Usuário inativo. Entre em contato com a administração.' });
-      }
+    if (!usuario.ativo) {
+      return res.status(401).json({ erro: 'Usuário inativo. Entre em contato com a administração.' });
+    }
 
-      if (!usuario.senha_hash) {
-        return res.status(401).json({ erro: 'Senha não configurada para este usuário.' });
-      }
+    if (!usuario.senha_hash) {
+      return res.status(401).json({ erro: 'Senha não configurada para este usuário.' });
+    }
 
-      const senhaCorreta = await bcrypt.compare(senha, usuario.senha_hash);
-      if (!senhaCorreta) {
-        return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
-      }
+    const senhaCorreta = await bcrypt.compare(senha, usuario.senha_hash);
+    if (!senhaCorreta) {
+      return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
     }
 
     let permissoes = {};
