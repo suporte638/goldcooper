@@ -1,0 +1,49 @@
+/* GOLDCOOPER Theme */
+
+:root {
+  --goldcooper-primary: #b98500;
+  --goldcooper-primary-dark: #8a6300;
+  --goldcooper-primary-light: #f2a900;
+  --goldcooper-gray: #6d6e71;
+  --goldcooper-gray-light: #f2f2f2;
+  --goldcooper-white: #ffffff;
+
+  --ion-color-primary: #b98500;
+  --ion-color-primary-rgb: 185, 133, 0;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #8a6300;
+  --ion-color-primary-tint: #f2a900;
+
+  --ion-color-secondary: #6d6e71;
+  --ion-color-secondary-rgb: 109, 110, 113;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #58595b;
+  --ion-color-secondary-tint: #a7a9ac;
+
+  --ion-color-danger: #eb445a;
+  --ion-color-danger-rgb: 235, 68, 90;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #cf3c4f;
+  --ion-color-danger-tint: #ed576b;
+
+  --ion-background-color: #f2f2f2;
+  --ion-background-color-rgb: 242, 242, 242;
+
+  --ion-text-color: #333333;
+  --ion-text-color-rgb: 51, 51, 51;
+
+  --ion-font-family: 'Segoe UI', 'Roboto', sans-serif;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  body {
+    color-scheme: light;
+    --ion-background-color: #f2f2f2;
+    --ion-text-color: #333333;
+  }
+}
