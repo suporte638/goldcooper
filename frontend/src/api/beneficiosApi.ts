@@ -218,6 +218,9 @@ export interface Descontos {
   quota_parcelada?: boolean | 0 | 1;
   quota_total_cotas?: number | null;
   quota_cotas_pagas?: number;
+  /** Quota Parte Sistema (a quota_* acima é a Quota Parte Adesão) */
+  quota_sistema_total_cotas?: number;
+  quota_sistema_cotas_pagas?: number;
   rateio_percentual?: number;
   outras_descricao?: string;
   outras_valor?: number;
@@ -424,6 +427,8 @@ export function processarFechamentoMensal(candidatoId: number): Promise<{
   cotasPagasAnteriores: number;
   novasCotasPagas: number;
   totalCotas: number | null;
+  sistemaCotasPagas?: number;
+  sistemaTotalCotas?: number;
   quitado: boolean;
 }> {
   return apiPost(`/beneficios/candidatos/${candidatoId}/fechamento-mensal`, {});

@@ -128,8 +128,8 @@ export const LancamentosCooperados: React.FC = () => {
           <div>
             <h3 className="table-card-title">Gerar lançamentos da competência</h3>
             <p style={{ margin: '4px 0 0 0', fontSize: 13, color: '#64748b' }}>
-              Fontes: remuneração importada no eSocial (bruto, INSS, IRRF), descontos fixos e cotas do cadastro do cooperado. Descontos em percentual e
-              quota-parte não são lançados enquanto a GOLDCOOPER não definir a regra. Cada item tem uma chave de origem: o mesmo desconto não é lançado duas vezes.
+              Fontes: remuneração importada no eSocial (bruto, INSS, IRRF), descontos fixos e cotas do cadastro do cooperado. Seguro de vida (R$ 4,15) e as parcelas da
+              Quota Parte Adesão e Sistema (10x R$ 10,00 cada) são lançados; INSS e rateio em percentual aguardam a base de cálculo. Cada item tem uma chave de origem: o mesmo desconto não é lançado duas vezes.
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

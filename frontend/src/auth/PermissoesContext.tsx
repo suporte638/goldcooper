@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { USA_ESCALAS } from '../data/regrasOperacao';
 import { obterPermissoesEfetivas, MapaPermissoes } from '../api/gruposApi';
 import { useAuth } from './AuthContext';
 import { permitido } from './regrasPermissao';
@@ -119,7 +120,7 @@ export const FUNCIONALIDADES = [
       { id: 'monitoramento.observacoes', label: 'Inserir observações em apontamentos' },
       { id: 'monitoramento.logs', label: 'Consultar logs de auditoria' },
       { id: 'monitoramento.jornadas', label: 'Conferência de jornadas (aba Jornadas)' },
-      { id: 'monitoramento.escalas', label: 'Escalas de plantão: lançar escalas, cadastrar pacientes e conferir horas' },
+      ...(USA_ESCALAS ? [{ id: 'monitoramento.escalas', label: 'Escalas de plantão: lançar escalas, cadastrar pacientes e conferir horas' }] : []),
       { id: 'monitoramento.faturamento', label: 'Faturamento: produtividade, processos, comissões, notas fiscais e cobranças' },
     ],
   },

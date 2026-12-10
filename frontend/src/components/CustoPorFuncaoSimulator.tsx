@@ -1,3 +1,4 @@
+import { NOMES_ATIVIDADES } from '../data/atividadesCooperativa';
 import React, { useMemo, useState, useEffect } from 'react';
 import { IonButton } from '@ionic/react';
 import { formatarMoeda } from '../utils/formatters';
@@ -69,7 +70,8 @@ interface CustoPorFuncaoSimulatorProps {
   podeEditarPadrao?: boolean;
 }
 
-const CARGOS_PADRAO = ['AUXILIAR DE ENFERMAGEM', 'TÉCNICO DE ENFERMAGEM', 'ENFERMEIRO', 'CUIDADOR', 'FONOAUDIÓLOGO', 'FISIOTERAPEUTA'];
+// Relação de atividades da Goldcooper (ocupações com CBO)
+const CARGOS_PADRAO = NOMES_ATIVIDADES;
 
 export const CustoPorFuncaoSimulator: React.FC<CustoPorFuncaoSimulatorProps> = ({
   taxas = {},
@@ -119,7 +121,7 @@ export const CustoPorFuncaoSimulator: React.FC<CustoPorFuncaoSimulatorProps> = (
   const [issPct, setIssPct] = useState<number>(2.50);
 
   // Retenções do Cooperado
-  const [seguroVidaValor, setSeguroVidaValor] = useState<number>(4.12);
+  const [seguroVidaValor, setSeguroVidaValor] = useState<number>(4.15);
   const [rateioCoopPct, setRateioCoopPct] = useState<number>(3.00);
   const [cotaParteValor, setCotaParteValor] = useState<number>(10.00);
 
@@ -137,7 +139,7 @@ export const CustoPorFuncaoSimulator: React.FC<CustoPorFuncaoSimulatorProps> = (
       if (taxas.iss_geral !== undefined) setIssPct(taxas.iss_geral);
       else if (taxas.iss_percentual !== undefined) setIssPct(taxas.iss_percentual);
 
-      if (taxas.seguro_vida_valor !== undefined) setSeguroVidaValor(Number(taxas.seguro_vida_valor) || 4.12);
+      if (taxas.seguro_vida_valor !== undefined) setSeguroVidaValor(Number(taxas.seguro_vida_valor) || 4.15);
       if (taxas.rateio_percentual !== undefined) setRateioCoopPct(taxas.rateio_percentual);
       if (taxas.cota_parte_integracao !== undefined) setCotaParteValor(Number(taxas.cota_parte_integracao) || 10.00);
     }

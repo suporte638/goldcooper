@@ -219,6 +219,24 @@ export const LISTA_CBO_BRASIL: CboItem[] = [
   { codigo: '3141-10', titulo: 'Técnico em manutenção de equipamentos médico-hospitalares', categoria: 'Engenharia Clínica', sinonimos: ['Técnico de equipamentos médicos'] },
   { codigo: '2149-15', titulo: 'Engenheiro de segurança do trabalho', categoria: 'Segurança do Trabalho' },
   { codigo: '3516-05', titulo: 'Técnico de segurança do trabalho', categoria: 'Segurança do Trabalho', sinonimos: ['TST', 'Técnico de segurança'] },
+
+  // ── Relação de atividades da Goldcooper (códigos que ainda não estavam na lista) ──
+  { codigo: '2521-05', titulo: 'Administrador', categoria: 'Gestão' },
+  { codigo: '2524-05', titulo: 'Analista de recursos humanos', categoria: 'Administrativo' },
+  { codigo: '4131-15', titulo: 'Auxiliar de faturamento', categoria: 'Administrativo' },
+  { codigo: '5143-05', titulo: 'Limpador de vidros', categoria: 'Limpeza e Conservação' },
+  { codigo: '5143-15', titulo: 'Limpador de fachadas', categoria: 'Limpeza e Conservação' },
+  { codigo: '5143-30', titulo: 'Limpador de piscinas', categoria: 'Limpeza e Conservação' },
+  { codigo: '5143-10', titulo: 'Auxiliar de manutenção predial', categoria: 'Limpeza e Conservação' },
+  { codigo: '5132-15', titulo: 'Cozinheiro industrial', categoria: 'Alimentação e Hotelaria' },
+  { codigo: '5132-20', titulo: 'Cozinheiro de hospital', categoria: 'Alimentação e Hotelaria' },
+  { codigo: '5134-30', titulo: 'Copeiro de hospital', categoria: 'Alimentação e Hotelaria' },
+  { codigo: '5134-05', titulo: 'Garçom', categoria: 'Alimentação e Hotelaria' },
+  { codigo: '5133-15', titulo: 'Camareira / camareiro de hotel', categoria: 'Alimentação e Hotelaria', sinonimos: ['Camareira', 'Camareiro'] },
+  { codigo: '5131-15', titulo: 'Governanta de hotelaria', categoria: 'Alimentação e Hotelaria' },
+  { codigo: '4221-20', titulo: 'Recepcionista de hotel', categoria: 'Alimentação e Hotelaria' },
+  { codigo: '5163-45', titulo: 'Auxiliar de lavanderia', categoria: 'Alimentação e Hotelaria' },
+  { codigo: '5163-25', titulo: 'Passador de roupas em geral', categoria: 'Alimentação e Hotelaria' },
 ];
 
 /**

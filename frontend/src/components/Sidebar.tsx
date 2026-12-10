@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { USA_ESCALAS } from '../data/regrasOperacao';
 import { useHistory, useLocation } from 'react-router-dom';
 import { useAuth, type Usuario } from '../auth/AuthContext';
 import { usePermissoes } from '../auth/PermissoesContext';
@@ -375,13 +376,12 @@ const Sidebar: React.FC<Props> = ({ collapsed, onToggle }) => {
         return [
           ...(ehSuporteOuAdmin ? [
             { path: '/dashboard/usuarios/geolocalizacao', label: 'Cad. de Geolocalização', titulo: 'Cadastro de Geolocalização', icone: <IconPin /> },
-            { path: '/dashboard/usuarios/escalistas', label: 'Escalistas e Clientes', titulo: 'Escalistas e os clientes que cada uma atende', icone: <IconCalendarSm /> },
           ] : []),
           ...(permissoesNoSubmenu ? [{ path: '/dashboard/permissoes', label: 'Permissões e Grupos', titulo: 'Permissões e Grupos', icone: <IconShieldSm /> }] : []),
         ];
       case '/dashboard/monitoramento':
         // Escalas (lançamento, pacientes/locais e histórico de substituições) ficam no Monitoramento
-        return temPermissao('monitoramento.escalas')
+        return USA_ESCALAS && temPermissao('monitoramento.escalas')
           ? [{ path: '/dashboard/monitoramento/escalas', label: 'Escalas', titulo: 'Escalas de plantão', icone: <IconCalendarSm /> }]
           : [];
       case '/dashboard/supervisao':

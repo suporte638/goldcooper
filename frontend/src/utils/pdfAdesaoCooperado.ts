@@ -1,5 +1,6 @@
 import { SuporteCooperadoDetalhe } from '../api/raApi';
 import { formatarCPF, formatarDataBR, formatarDataHora } from './formatters';
+import { QUOTA_ADESAO, QUOTA_SISTEMA, SEGURO_VIDA_VALOR, descreverQuota, moedaBR, totalQuota } from '../data/regrasBeneficios';
 
 // Mapeamento de títulos amigáveis para documentos
 const ROTULOS_DOCS: Record<string, string> = {
@@ -769,15 +770,9 @@ export async function gerarPdfAdesaoCompleta(detalhe: SuporteCooperadoDetalhe) {
           <!-- Linha 8: Órgãos de Classe -->
           <tr>
             <td colspan="6">
-              <span class="rotulo-campo">POSSUI CERTIFICAÇÃO NESTES ÓRGÃOS?</span>
+              <span class="rotulo-campo">ÓRGÃO DE CLASSE / REGISTRO (OPCIONAL)</span>
               <div class="valor-campo">
-                ${chk((ds.orgaos_classe || '').toUpperCase().includes('COREN'))} COREN
-                ${chk((ds.orgaos_classe || '').toUpperCase().includes('CRF'))} CRF
-                ${chk((ds.orgaos_classe || '').toUpperCase().includes('CREFITO'))} CREFITO
-                ${chk((ds.orgaos_classe || '').toUpperCase().includes('CRP'))} CRP
-                ${chk((ds.orgaos_classe || '').toUpperCase().includes('CRFA'))} CRFA
-                ${chk((ds.orgaos_classe || '').toUpperCase().includes('CRN'))} CRN
-                &nbsp;&nbsp;&nbsp;Classe: <strong>${ds.orgaos_classe ? `${ds.orgaos_classe} nº ${ds.numero_classe || ''}` : '______________________'}</strong>
+                Classe: <strong>${ds.orgaos_classe ? `${ds.orgaos_classe} nº ${ds.numero_classe || ''}` : '______________________'}</strong>
               </div>
             </td>
           </tr>
@@ -1146,7 +1141,7 @@ export async function gerarPdfAdesaoCompleta(detalhe: SuporteCooperadoDetalhe) {
           USO DA COOPERATIVA — CONTROLE DA INTEGRALIZAÇÃO DA COTA PARTE
         </div>
         <div style="font-size: 8px; font-weight: 800; text-align: center; padding: 3px 0; border-bottom: 1px solid #000;">
-          VALOR DA QUOTA PARTE: 50 QUOTAS PARTES NO VALOR DE R$1,00, SENDO O TOTAL DE R$50,00
+          ${[QUOTA_ADESAO, QUOTA_SISTEMA].map((q) => `${q.rotulo.toUpperCase()}: ${descreverQuota(q).toUpperCase()}`).join(' · ')}
         </div>
         <table style="width: 100%; border-collapse: collapse; font-size: 8px; margin-top: 2px;">
           <thead>
@@ -1165,24 +1160,16 @@ export async function gerarPdfAdesaoCompleta(detalhe: SuporteCooperadoDetalhe) {
             </tr>
           </thead>
           <tbody>
+            ${[QUOTA_ADESAO, QUOTA_SISTEMA].map((q) => `
             <tr>
               <td style="border: 1px solid #000; text-align: center;">${partesData.dia}</td>
               <td style="border: 1px solid #000; text-align: center;">${partesData.mes.slice(0, 3)}</td>
               <td style="border: 1px solid #000; text-align: center;">${partesData.ano}</td>
-              <td style="border: 1px solid #000; padding-left: 4px;">SUBSCRIÇÃO DE 50 QUOTAS-PARTES NO VALOR DE R$ 1,00 CADA</td>
-              <td style="border: 1px solid #000; text-align: center;">R$ 50,00</td>
+              <td style="border: 1px solid #000; padding-left: 4px;">SUBSCRIÇÃO ${q.rotulo.toUpperCase()} — ${q.parcelas} PARCELAS DE ${moedaBR(q.valorParcela)}</td>
+              <td style="border: 1px solid #000; text-align: center;">${moedaBR(totalQuota(q))}</td>
               <td style="border: 1px solid #000; text-align: center;">—</td>
-              <td style="border: 1px solid #000; text-align: center;">R$ 50,00</td>
-            </tr>
-            <tr>
-              <td style="border: 1px solid #000; text-align: center;">${partesData.dia}</td>
-              <td style="border: 1px solid #000; text-align: center;">${partesData.mes.slice(0, 3)}</td>
-              <td style="border: 1px solid #000; text-align: center;">${partesData.ano}</td>
-              <td style="border: 1px solid #000; padding-left: 4px;">INTEGRALIZAÇÃO DE 50 QUOTAS-PARTES NO VALOR DE R$ 1,00 CADA</td>
-              <td style="border: 1px solid #000; text-align: center;">R$ 50,00</td>
-              <td style="border: 1px solid #000; text-align: center;">R$ 50,00</td>
-              <td style="border: 1px solid #000; text-align: center;">R$ 0,00</td>
-            </tr>
+              <td style="border: 1px solid #000; text-align: center;">${moedaBR(totalQuota(q))}</td>
+            </tr>`).join('')}
           </tbody>
         </table>
       </div>
@@ -1267,7 +1254,7 @@ export async function gerarPdfAdesaoCompleta(detalhe: SuporteCooperadoDetalhe) {
           ${chk(estat.item5 !== 'nao')} SIM &nbsp;&nbsp;&nbsp;&nbsp; ${chk(estat.item5 === 'nao')} NÃO
         </div>
         <div>
-          6. Que efetuarei a integralização da quota parte, no valor de R$ 50,00 (cinquenta reais), em 05 parcelas:<br/>
+          6. Que efetuarei a integralização da ${QUOTA_ADESAO.rotulo} e da ${QUOTA_SISTEMA.rotulo}, cada uma em ${descreverQuota(QUOTA_ADESAO)}:<br/>
           ${chk(estat.item6 !== 'nao')} SIM &nbsp;&nbsp;&nbsp;&nbsp; ${chk(estat.item6 === 'nao')} NÃO
         </div>
         <div>
@@ -1382,8 +1369,9 @@ export async function gerarPdfAdesaoCompleta(detalhe: SuporteCooperadoDetalhe) {
       </div>
 
       <div style="font-size: 9px; line-height: 1.6; margin-bottom: 8px;">
-        ✓ R$ 4,15 Seguro de Vida em Grupo – (De 18 a 65 anos);<br/>
-        ✓ Quota parte R$ 50,00, sendo 05 parcelas de R$10,00 (conforme Estatuto Social);<br/>
+        ✓ ${moedaBR(SEGURO_VIDA_VALOR)} Seguro de Vida em Grupo – (De 18 a 65 anos);<br/>
+        ✓ ${QUOTA_ADESAO.rotulo}: ${descreverQuota(QUOTA_ADESAO)} (conforme Estatuto Social);<br/>
+        ✓ ${QUOTA_SISTEMA.rotulo}: ${descreverQuota(QUOTA_SISTEMA)} (conforme Estatuto Social);<br/>
         ✓ 3% (três por cento) para cobertura de rateio de custos da Cooperativa (conforme aprovado em Assembleia);<br/>
         ✓ Recolhimento de INSS de 20% (vinte por cento) sobre a produtividade, (conforme Ato Declaratório Interpretativo nº 05/2015);
       </div>

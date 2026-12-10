@@ -23,6 +23,7 @@ import { DOCS_OBRIGATORIOS_ADESAO,
 import { buscarEnderecoPorCep, formatarCEP, formatarCPF, validarCPF, formatarDataBR, formatarMoeda, formatarPIS, formatarNIT, formatarTituloEleitor, formatarCNH, formatarRG } from '../utils/formatters';
 import { BancoSelect } from '../components/BancoSelect';
 import { SignaturePad } from '../components/SignaturePad';
+import { QUOTA_ADESAO, QUOTA_SISTEMA, SEGURO_VIDA_VALOR, descreverQuota, moedaBR, totalQuota } from '../data/regrasBeneficios';
 import {
   IconCheckCircle, IconX, IconUpload, IconEye,
   IconCheck, IconChevronDown, IconChevronUp,
@@ -2317,9 +2318,9 @@ export const PortalCooperado: React.FC = () => {
                             </div>
                           </div>
                           <div>
-                            <label style={labelStyle}>Órgão de Classe / Registro</label>
+                            <label style={labelStyle}>Órgão de Classe / Registro (opcional)</label>
                             <div style={{ display: 'flex', gap: 6 }}>
-                              <input style={{ ...inputStyle, flex: 1 }} placeholder="Ex: COREN" value={ds.orgaos_classe || ''} onChange={e => setDs(p => ({ ...p, orgaos_classe: e.target.value }))} />
+                              <input style={{ ...inputStyle, flex: 1 }} placeholder="Ex: CRA" value={ds.orgaos_classe || ''} onChange={e => setDs(p => ({ ...p, orgaos_classe: e.target.value }))} />
                               <input style={{ ...inputStyle, flex: 2 }} placeholder="Nº Inscrição" value={ds.numero_classe || ''} onChange={e => setDs(p => ({ ...p, numero_classe: e.target.value }))} />
                             </div>
                           </div>
@@ -2607,7 +2608,7 @@ export const PortalCooperado: React.FC = () => {
                             { id: 'item3', texto: '3. Que tenho ciência que as Assembléias Gerais têm competência para decidir sobre todos os interesses da cooperativa, respeitados os limites da lei e do Estatuto Social:' },
                             { id: 'item4', texto: '4. Que tenho ciência da obrigatoriedade de participação nas Assembléias Gerais:' },
                             { id: 'item5', texto: '5. Que tenho ciência do desconto de 3% (três por cento) em minha remuneração, referente a rateio de custos da cooperativa:' },
-                            { id: 'item6', texto: '6. Que efetuarei a integralização da quota parte, no valor de R$ 50,00 (cinquenta reais), em 05 parcelas:' },
+                            { id: 'item6', texto: `6. Que efetuarei a integralização da ${QUOTA_ADESAO.rotulo} e da ${QUOTA_SISTEMA.rotulo}, cada uma em ${descreverQuota(QUOTA_ADESAO)}:` },
                             { id: 'item7', texto: '7. Que tenho ciência que o Seguro de Vida em grupo é obrigatório, conforme aprovação da Assembléia Geral Ordinária:' },
                             { id: 'item8', texto: '8. Que a devolução de quotas partes só poderão ser solicitadas caso o associado venha a se desligar da Cooperativa:' },
                             { id: 'item9', texto: '9. Que a restituição das quotas partes se dará após solicitação, por escrito, e aprovação pela Assembléia Geral Ordinária do Balanço e Contas do Exercício em que o desligamento tenha ocorrido:' },
@@ -2802,7 +2803,10 @@ export const PortalCooperado: React.FC = () => {
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {[
-                              { key: 'desconto_quota', label: 'Quota parte R$ 50,00, sendo 05 parcelas de R$ 10,00 (conforme Estatuto Social)' },
+                              // Regras Goldcooper (data/regrasBeneficios.ts); a autorização gravada continua sendo "desconto_quota"
+                              { key: 'desconto_quota', label: `${QUOTA_ADESAO.rotulo}: ${descreverQuota(QUOTA_ADESAO)} (conforme Estatuto Social)` },
+                              { key: 'desconto_quota_sistema', label: `${QUOTA_SISTEMA.rotulo}: ${descreverQuota(QUOTA_SISTEMA)} (conforme Estatuto Social)` },
+                              { key: 'desconto_seguro', label: `Seguro de Vida em Grupo: ${moedaBR(SEGURO_VIDA_VALOR)} por mês (conforme aprovado em Assembleia)` },
                               { key: 'desconto_rateio', label: '3% (três por cento) para cobertura de rateio de custos da Cooperativa (conforme aprovado em Assembleia)' },
                               { key: 'desconto_inss', label: 'Recolhimento de INSS de 20% (vinte por cento) sobre a produtividade (conforme Ato Declaratório nº 05/2015)' },
                             ].map((d) => (
@@ -3239,7 +3243,7 @@ export const PortalCooperado: React.FC = () => {
                               <div><strong>Agência:</strong> {db.agencia || '—'}</div>
                               <div><strong>Conta:</strong> {db.conta || '—'}-{db.digito || ''} ({db.tipo_conta || 'Corrente'})</div>
                               <div><strong>Chave PIX:</strong> {db.chave_pix ? `${db.chave_pix} (${db.tipo_pix?.toUpperCase()})` : '—'}</div>
-                              <div><strong>Quota-Parte:</strong> 50 quotas (R$ 50,00 em 5x R$ 10,00)</div>
+                              <div><strong>Quota-Parte:</strong> {QUOTA_ADESAO.rotulo} e {QUOTA_SISTEMA.rotulo} ({QUOTA_ADESAO.parcelas}x {moedaBR(QUOTA_ADESAO.valorParcela)} cada · total {moedaBR(totalQuota(QUOTA_ADESAO) + totalQuota(QUOTA_SISTEMA))})</div>
                             </div>
                           </div>
 

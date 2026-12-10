@@ -12,6 +12,7 @@
 // confirmado (cobranças dos processos de faturamento do cooperado pagas). Exceções: só perfis
 // autorizados, com justificativa e auditoria. Inativos/bloqueados ficam "retidos" (valores preservados).
 import { pool } from '../config/database.js';
+import { aplicarRegrasDescontos, QUOTA_ADESAO, QUOTA_SISTEMA, SEGURO_VIDA_VALOR } from '../../../shared/src/regrasBeneficios.js';
 import {
   r2, erro, texto, numero, emTransacao, garantirEstruturaPagamentos, auditarFin, decodificarArquivo, salvarDocumento,
 } from './financeiroComum.js';
@@ -118,16 +119,28 @@ export async function previaLancamentos(competencia, conn = pool) {
     const [descs] = await conn.query(`SELECT * FROM ra_descontos WHERE candidato_id IN (?)`, [ids]);
     for (const d of descs) {
       const base = { fonte: 'cadastro_descontos', candidato_id: d.candidato_id, nome: nomes.get(d.candidato_id), competencia, origem_ref: `ra_descontos#${d.id}` };
-      for (const [campo, rotulo] of [['inss_percentual', 'INSS'], ['seguro_vida_percentual', 'Seguro de vida'], ['rateio_percentual', 'Rateio']]) {
+      for (const [campo, rotulo] of [['inss_percentual', 'INSS'], ['rateio_percentual', 'Rateio']]) {
         if (Number(d[campo]) > 0) {
           add({ ...base, chave: `cadastro:${competencia}:${d.candidato_id}:${campo}`, tipo: 'debito', categoria: 'desconto_fixo', descricao: `${rotulo} ${Number(d[campo])}%`, valor: null,
             situacao: 'regra_pendente', observacao: 'Percentual sem base de cálculo definida pela GOLDCOOPER (e o INSS já pode vir da remuneração importada).' });
         }
       }
-      if (Number(d.quota_parte_valor) > 0) {
-        add({ ...base, chave: `cadastro:quota:${d.candidato_id}`, tipo: 'debito', categoria: 'quota_parte', descricao: 'Quota-parte',
-          valor: r2(d.quota_parte_valor), situacao: 'regra_pendente',
-          observacao: Number(d.quota_parcelada) ? `Parcelada (${d.quota_cotas_pagas}/${d.quota_total_cotas ?? '?'}): não está definido se o valor cadastrado é total ou por parcela.` : 'Não está definido quando a quota-parte é descontada.' });
+      // Seguro de vida: valor fixo mensal (R$ 4,15)
+      add({ ...base, chave: `cadastro:${competencia}:${d.candidato_id}:seguro_vida`, tipo: 'debito', categoria: 'desconto_fixo',
+        descricao: 'Seguro de vida', valor: r2(SEGURO_VIDA_VALOR), situacao: 'novo' });
+      // Quota Parte Adesão e Sistema: uma parcela de R$ 10,00 por competência até completar 10
+      const regras = aplicarRegrasDescontos(d);
+      for (const [q, pagasCadastro] of [[QUOTA_ADESAO, regras.quota_cotas_pagas], [QUOTA_SISTEMA, regras.quota_sistema_cotas_pagas]]) {
+        const prefixo = `cadastro:quota_${q.chave}:${d.candidato_id}:`;
+        const chave = `${prefixo}${competencia}`;
+        const [[{ n }]] = await conn.query(
+          `SELECT COUNT(*) AS n FROM cooperado_lancamentos WHERE chave_origem LIKE ? AND chave_origem <> ? AND situacao <> 'cancelado'`,
+          [`${prefixo}%`, chave]
+        );
+        const feitas = pagasCadastro + Number(n);
+        if (feitas >= q.parcelas) continue;
+        add({ ...base, chave, tipo: 'debito', categoria: 'quota_parte', descricao: `${q.rotulo} (parcela ${feitas + 1}/${q.parcelas})`,
+          valor: r2(q.valorParcela), situacao: 'novo' });
       }
       if (Number(d.outras_valor) > 0) {
         add({ ...base, chave: `cadastro:${competencia}:${d.candidato_id}:outras`, tipo: 'debito', categoria: 'desconto_fixo', descricao: d.outras_descricao || 'Outros descontos',

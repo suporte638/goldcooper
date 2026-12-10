@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { QUOTA_ADESAO, QUOTA_SISTEMA, moedaBR, totalQuota } from '../../data/regrasBeneficios';
 import {
   IonButton,
   IonSpinner,
@@ -926,7 +927,7 @@ const SuporteAdesao: React.FC = () => {
                               {renderCampo('Tipo de Conta', db.tipo_conta ? (db.tipo_conta === 'corrente' ? 'Conta Corrente' : 'Conta Poupança') : null)}
                               {renderCampo('Tipo de Chave PIX', db.tipo_pix)}
                               {renderCampo('Chave PIX', db.chave_pix)}
-                              {renderCampo('Valor da Cota-Parte Subscrita', 'R$ 100,00 (Conforme Estatuto Social)', { highlight: true })}
+                              {renderCampo('Valor da Cota-Parte Subscrita', `${QUOTA_ADESAO.rotulo} ${moedaBR(totalQuota(QUOTA_ADESAO))} + ${QUOTA_SISTEMA.rotulo} ${moedaBR(totalQuota(QUOTA_SISTEMA))} (${QUOTA_ADESAO.parcelas}x ${moedaBR(QUOTA_ADESAO.valorParcela)} cada, conforme Estatuto Social)`, { highlight: true })}
                             </div>
                           </div>
                         )}

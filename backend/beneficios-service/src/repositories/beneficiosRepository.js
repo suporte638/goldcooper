@@ -2,6 +2,8 @@ import { pool } from '../config/database.js';
 import { dataLocalISO } from '../../../shared/src/datas.js';
 import { enviarEmailRecuperacaoSenha, enviarEmail } from '../../../shared/src/email.js';
 import { revogarTokensCooperado } from '../../../shared/src/tokensCooperado.js';
+import { USA_ESCALAS } from '../../../shared/src/regrasOperacao.js';
+import { aplicarRegrasDescontos, ehMatriculaOficial, proximaMatricula, QUOTA_ADESAO, QUOTA_SISTEMA, SEGURO_VIDA_VALOR } from '../../../shared/src/regrasBeneficios.js';
 
 // Garante colunas e tabelas de adesão e taxas atualizadas no banco
 async function inicializarColunas() {
@@ -130,6 +132,9 @@ async function inicializarColunas() {
     try { await pool.query(`ALTER TABLE ra_descontos ADD COLUMN outras_descricao VARCHAR(255) NULL`); } catch { }
     try { await pool.query(`ALTER TABLE ra_descontos ADD COLUMN outras_valor DECIMAL(10,2) DEFAULT 0`); } catch { }
     try { await pool.query(`ALTER TABLE ra_descontos ADD COLUMN outros_descontos TEXT NULL`); } catch { }
+    // Goldcooper: segunda quota parte (Quota Parte Sistema)
+    try { await pool.query(`ALTER TABLE ra_descontos ADD COLUMN quota_sistema_total_cotas INT DEFAULT 10`); } catch { }
+    try { await pool.query(`ALTER TABLE ra_descontos ADD COLUMN quota_sistema_cotas_pagas INT DEFAULT 0`); } catch { }
   } catch (err) {
     console.error('Erro ao criar ra_descontos:', err?.message);
   }
@@ -428,11 +433,21 @@ async function inicializarColunas() {
       SET inss_percentual = 20.00
       WHERE inss_percentual = 0 OR inss_percentual IS NULL
     `);
-    await pool.query(`
-      UPDATE ra_descontos
-      SET quota_parte_valor = 10.00, quota_parcelada = 1, quota_total_cotas = 5
-      WHERE quota_parte_valor = 0 OR quota_parte_valor IS NULL OR quota_total_cotas IS NULL OR quota_total_cotas = 10 OR quota_parte_valor = 1000.00
-    `);
+    // Regras Goldcooper: Quota Parte Adesão e Sistema em 10 parcelas de R$ 10,00; seguro de vida R$ 4,15
+    await pool.query(
+      `UPDATE ra_descontos
+       SET quota_parte_valor = ?, quota_parcelada = 1, quota_total_cotas = ?
+       WHERE quota_parte_valor <> ? OR quota_parte_valor IS NULL OR quota_total_cotas IS NULL OR quota_total_cotas <> ?`,
+      [QUOTA_ADESAO.valorParcela, QUOTA_ADESAO.parcelas, QUOTA_ADESAO.valorParcela, QUOTA_ADESAO.parcelas]
+    );
+    await pool.query(
+      `UPDATE ra_descontos SET quota_sistema_total_cotas = ? WHERE quota_sistema_total_cotas IS NULL OR quota_sistema_total_cotas <> ?`,
+      [QUOTA_SISTEMA.parcelas, QUOTA_SISTEMA.parcelas]
+    );
+    await pool.query(
+      `UPDATE ra_descontos SET seguro_vida_percentual = ? WHERE seguro_vida_percentual IS NULL OR seguro_vida_percentual <> ?`,
+      [SEGURO_VIDA_VALOR, SEGURO_VIDA_VALOR]
+    );
   } catch { }
 }
 inicializarColunas().catch(() => { });
@@ -938,43 +953,9 @@ export async function obterDescontos(candidatoId) {
     `SELECT * FROM ra_descontos WHERE candidato_id = ?`,
     [candidatoId]
   );
-  if (!row) {
-    return {
-      candidato_id: Number(candidatoId),
-      inss_percentual: 20.00,
-      seguro_vida_percentual: 4.15,
-      rateio_percentual: 3.00,
-      quota_parte_valor: 10.00,
-      quota_parcelada: 1,
-      quota_total_cotas: 5,
-      quota_cotas_pagas: 0,
-      outras_descricao: null,
-      outras_valor: 0,
-      outros_descontos: [],
-    };
-  }
-
-  const seguro = (Number(row.seguro_vida_percentual) === 1.5 || Number(row.seguro_vida_percentual) === 0 || row.seguro_vida_percentual === null)
-    ? 4.15
-    : Number(row.seguro_vida_percentual);
-  const rateio = (Number(row.rateio_percentual) === 0 || Number(row.rateio_percentual) === 5.00 || row.rateio_percentual === null)
-    ? 3.00
-    : Number(row.rateio_percentual);
-  const inss = (Number(row.inss_percentual) === 0 || row.inss_percentual === null)
-    ? 20.00
-    : Number(row.inss_percentual);
-  const quotaTotal = (row.quota_total_cotas === null || Number(row.quota_total_cotas) === 10) ? 5 : Number(row.quota_total_cotas);
-  const quotaValor = (Number(row.quota_parte_valor) === 0 || Number(row.quota_parte_valor) === 1000) ? 10.00 : Number(row.quota_parte_valor);
-
   return {
-    ...row,
-    inss_percentual: inss,
-    seguro_vida_percentual: seguro,
-    rateio_percentual: rateio,
-    quota_parte_valor: quotaValor,
-    quota_parcelada: 1,
-    quota_total_cotas: quotaTotal,
-    outros_descontos: lerOutrosDescontos(row),
+    ...aplicarRegrasDescontos(row, candidatoId),
+    outros_descontos: row ? lerOutrosDescontos(row) : [],
   };
 }
 
@@ -1002,10 +983,10 @@ function normalizarOutrosDescontos(lista) {
 
 export async function salvarDescontos(candidatoId, dados) {
   const {
-    inss_percentual, seguro_vida_percentual, quota_parte_valor,
-    quota_parcelada, quota_total_cotas, quota_cotas_pagas,
-    rateio_percentual,
+    inss_percentual, quota_cotas_pagas, quota_sistema_cotas_pagas, rateio_percentual,
   } = dados;
+  // Seguro de vida e quotas partes seguem as regras fixas da Goldcooper
+  const regras = aplicarRegrasDescontos({ quota_cotas_pagas, quota_sistema_cotas_pagas }, candidatoId);
 
   // Mantém outras_descricao/outras_valor como resumo (descrições + soma) para compatibilidade
   const outros = dados.outros_descontos !== undefined
@@ -1018,8 +999,9 @@ export async function salvarDescontos(candidatoId, dados) {
     `INSERT INTO ra_descontos
        (candidato_id, inss_percentual, seguro_vida_percentual, quota_parte_valor,
         quota_parcelada, quota_total_cotas, quota_cotas_pagas,
+        quota_sistema_total_cotas, quota_sistema_cotas_pagas,
         rateio_percentual, outras_descricao, outras_valor, outros_descontos)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE
        inss_percentual = VALUES(inss_percentual),
        seguro_vida_percentual = VALUES(seguro_vida_percentual),
@@ -1027,6 +1009,8 @@ export async function salvarDescontos(candidatoId, dados) {
        quota_parcelada = VALUES(quota_parcelada),
        quota_total_cotas = VALUES(quota_total_cotas),
        quota_cotas_pagas = VALUES(quota_cotas_pagas),
+       quota_sistema_total_cotas = VALUES(quota_sistema_total_cotas),
+       quota_sistema_cotas_pagas = VALUES(quota_sistema_cotas_pagas),
        rateio_percentual = VALUES(rateio_percentual),
        outras_descricao = VALUES(outras_descricao),
        outras_valor = VALUES(outras_valor),
@@ -1034,10 +1018,11 @@ export async function salvarDescontos(candidatoId, dados) {
        atualizado_em = NOW()`,
     [
       candidatoId,
-      Number(inss_percentual ?? 0), Number(seguro_vida_percentual ?? 0),
-      Number(quota_parte_valor ?? 0),
-      quota_parcelada ? 1 : 0,
-      quota_total_cotas ?? null, Number(quota_cotas_pagas ?? 0),
+      Number(inss_percentual ?? 0), regras.seguro_vida_percentual,
+      regras.quota_parte_valor,
+      1,
+      regras.quota_total_cotas, regras.quota_cotas_pagas,
+      regras.quota_sistema_total_cotas, regras.quota_sistema_cotas_pagas,
       Number(rateio_percentual ?? 0),
       outrasDescricao, outrasValor, JSON.stringify(outros),
     ]
@@ -1212,35 +1197,25 @@ export async function removerCotaMensal(cotaId) {
 // ── Fechamento Mensal de Quota Parte ──────────────────────────────────────────
 
 export async function processarFechamentoMensal(candidatoId, usuarioId, usuarioNome) {
-  const [[desc]] = await pool.query(
+  const [[row]] = await pool.query(
     `SELECT * FROM ra_descontos WHERE candidato_id = ?`,
     [candidatoId]
   );
-  if (!desc) {
+  if (!row) {
     throw new Error('Descontos não configurados para este cooperado.');
   }
+  const desc = aplicarRegrasDescontos(row, candidatoId);
 
-  const cotasPagasAtuais = Number(desc.quota_cotas_pagas || 0);
-  const totalCotas = desc.quota_total_cotas ? Number(desc.quota_total_cotas) : null;
-  const parcelada = Boolean(desc.quota_parcelada);
-
-  let novasCotasPagas = cotasPagasAtuais;
-  let quitado = false;
-
-  if (parcelada && totalCotas) {
-    if (cotasPagasAtuais < totalCotas) {
-      novasCotasPagas = cotasPagasAtuais + 1;
-      quitado = novasCotasPagas >= totalCotas;
-    } else {
-      quitado = true;
-    }
-  } else {
-    quitado = true;
-  }
+  // Cada fechamento quita uma parcela de cada quota parte ainda em aberto (Adesão e Sistema)
+  const adesaoAntes = desc.quota_cotas_pagas;
+  const sistemaAntes = desc.quota_sistema_cotas_pagas;
+  const adesaoDepois = Math.min(adesaoAntes + 1, QUOTA_ADESAO.parcelas);
+  const sistemaDepois = Math.min(sistemaAntes + 1, QUOTA_SISTEMA.parcelas);
+  const quitado = adesaoDepois >= QUOTA_ADESAO.parcelas && sistemaDepois >= QUOTA_SISTEMA.parcelas;
 
   await pool.query(
-    `UPDATE ra_descontos SET quota_cotas_pagas = ?, atualizado_em = NOW() WHERE candidato_id = ?`,
-    [novasCotasPagas, candidatoId]
+    `UPDATE ra_descontos SET quota_cotas_pagas = ?, quota_sistema_cotas_pagas = ?, atualizado_em = NOW() WHERE candidato_id = ?`,
+    [adesaoDepois, sistemaDepois, candidatoId]
   );
 
   // Também avança parcelas de cotas mensais ativas
@@ -1251,47 +1226,37 @@ export async function processarFechamentoMensal(candidatoId, usuarioId, usuarioN
     [candidatoId]
   );
 
-  const observacao = `Fechamento mensal processado por ${usuarioNome || 'Sistema'}. Quota parte: ${novasCotasPagas}/${totalCotas || 'única'} cotas pagas.${quitado ? ' (Quitado)' : ''}`;
+  const resumo = `${QUOTA_ADESAO.rotulo}: ${adesaoDepois}/${QUOTA_ADESAO.parcelas} · ${QUOTA_SISTEMA.rotulo}: ${sistemaDepois}/${QUOTA_SISTEMA.parcelas} parcelas pagas.`;
 
   await registrarAuditoria({
     candidatoId,
     tabela: 'ra_descontos',
     campo: 'quota_cotas_pagas',
     acao: 'edicao',
-    valorAnterior: String(cotasPagasAtuais),
-    valorNovo: String(novasCotasPagas),
-    observacao,
+    valorAnterior: `adesão ${adesaoAntes} · sistema ${sistemaAntes}`,
+    valorNovo: `adesão ${adesaoDepois} · sistema ${sistemaDepois}`,
+    observacao: `Fechamento mensal processado por ${usuarioNome || 'Sistema'}. ${resumo}${quitado ? ' (Quitado)' : ''}`,
     usuarioId,
     usuarioNome,
   });
 
-  await criarAlerta(
-    candidatoId,
-    'fechamento_mensal',
-    `Fechamento mensal processado. Quota parte: ${novasCotasPagas}/${totalCotas || 'única'} cotas pagas.`
-  );
+  await criarAlerta(candidatoId, 'fechamento_mensal', `Fechamento mensal processado. ${resumo}`);
 
   return {
     candidatoId,
-    cotasPagasAnteriores: cotasPagasAtuais,
-    novasCotasPagas,
-    totalCotas,
+    cotasPagasAnteriores: adesaoAntes,
+    novasCotasPagas: adesaoDepois,
+    totalCotas: QUOTA_ADESAO.parcelas,
+    sistemaCotasPagas: sistemaDepois,
+    sistemaTotalCotas: QUOTA_SISTEMA.parcelas,
     quitado,
   };
 }
 
-// ── Geração de Matrícula Sequencial de Benefícios (Base: 34638) ───────────────
+// ── Geração de Matrícula Sequencial de Benefícios (quatro dígitos: 0001, 0002...) ──
 
 export async function gerarProximaMatriculaBeneficios(conexao = pool) {
-  const [[row]] = await conexao.query(
-    `SELECT MAX(CAST(matricula AS UNSIGNED)) AS maxMatricula FROM ra_candidatos WHERE matricula REGEXP '^[0-9]+$'`
-  );
-  const base = 34638;
-  const maior = Number(row?.maxMatricula) || 0;
-  if (maior < base) {
-    return String(base);
-  }
-  return String(maior + 1);
+  return proximaMatricula(conexao);
 }
 
 export async function garantirMatriculaCooperado(candidatoId, conexao = pool) {
@@ -1304,7 +1269,7 @@ export async function garantirMatriculaCooperado(candidatoId, conexao = pool) {
     }
     return null;
   }
-  if (c.matricula && /^\d+$/.test(String(c.matricula).trim()) && Number(c.matricula) >= 34635) {
+  if (ehMatriculaOficial(c.matricula)) {
     return String(c.matricula).trim();
   }
 
@@ -1812,7 +1777,8 @@ export async function sincronizarApontamentosEmMassa(candidatoId, batidas = [], 
 
       // Mesma regra do App, agora também no servidor: sem escala lançada não há início de jornada.
       // As demais batidas (refeição, pausa, saída) de uma jornada já iniciada são sempre aceitas.
-      if (b.tipoEvento === 'jornada_inicio' && escalas && escalas.length === 0) {
+      // Goldcooper (USA_ESCALAS = false): não há escalas, a jornada é livre e só os apontamentos contam.
+      if (USA_ESCALAS && b.tipoEvento === 'jornada_inicio' && escalas && escalas.length === 0) {
         recusadas.push({
           tipoEvento: b.tipoEvento,
           timestampDispositivo: b.timestampDispositivo ?? null,
@@ -2180,7 +2146,7 @@ export async function autenticarCooperadoApp({ login, senha }) {
 
   const homologado100 = Boolean(
     (candidato.status === 1 || candidato.status === 2) &&
-    (prop?.status_adesao === 'homologado_100' || prop?.homologado_em || (candidato.matricula && Number(candidato.matricula) >= 34638))
+    (prop?.status_adesao === 'homologado_100' || prop?.homologado_em || ehMatriculaOficial(candidato.matricula))
   );
 
   const senhaTrim = String(senha).trim();
@@ -2265,7 +2231,7 @@ export async function verificarStatusSenhaCooperado(identificador) {
 
   const homologado100 = Boolean(
     (cand.status === 1 || cand.status === 2) &&
-    (prop?.status_adesao === 'homologado_100' || prop?.homologado_em || (cand.matricula && Number(cand.matricula) >= 34638))
+    (prop?.status_adesao === 'homologado_100' || prop?.homologado_em || ehMatriculaOficial(cand.matricula))
   );
 
   const temSenhaDefinida = Boolean(cand.senha_hash && String(cand.senha_hash).length > 10);

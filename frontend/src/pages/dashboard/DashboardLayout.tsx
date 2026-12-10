@@ -17,7 +17,6 @@ import TaxasImpostos from './TaxasImpostos';
 import Beneficios from './Beneficios';
 import SuporteAdesao from './SuporteAdesao';
 import CadastroGeolocalizacao from './CadastroGeolocalizacao';
-import CadastroEscalistas from './CadastroEscalistas';
 import Monitoramento from './Monitoramento';
 import MonitoramentoEscalas from './monitoramento/MonitoramentoEscalas';
 import Supervisao from './monitoramento/Supervisao';
@@ -141,7 +140,7 @@ const DashboardLayout: React.FC = () => {
                 <Redirect to="/dashboard/usuarios/geolocalizacao" />
               </Route>
               <Route exact path="/dashboard/usuarios/escalistas">
-                {usuario.perfil === 'administrador' || usuario.perfil === 'suporte' ? <CadastroEscalistas /> : <Redirect to={paginaInicial} />}
+                <Redirect to="/dashboard/usuarios" />
               </Route>
               <Route exact path="/dashboard/usuarios/suporte">
                 <Redirect to="/dashboard/beneficios/acompanhamento" />

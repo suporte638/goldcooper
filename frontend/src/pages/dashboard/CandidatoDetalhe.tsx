@@ -32,6 +32,7 @@ import { pendenciasHomologacaoAdesao } from '../../api/beneficiosApi';
 import { buscarEnderecoPorCep, formatarCEP, formatarDataBR, formatarMoeda, formatarPIS, formatarNIT, formatarTituloEleitor, formatarCNH, formatarRG } from '../../utils/formatters';
 import { LISTA_BANCOS_BRASIL } from '../../data/bancos';
 import { CboSelect } from '../../components/CboSelect';
+import { QUOTA_ADESAO, QUOTA_SISTEMA, RegraQuota, SEGURO_VIDA_VALOR, descreverQuota, moedaBR, totalQuota } from '../../data/regrasBeneficios';
 import ESocialFichaCooperado from './esocial/ESocialFichaCooperado';
 import { useAcessoESocial } from '../../auth/acessoESocial';
 import {
@@ -137,13 +138,64 @@ const DB_VAZIO: DadosBancarios = {
   tipo_conta: 'corrente', chave_pix: '', tipo_pix: undefined,
 };
 
+// Contador de parcelas de uma quota parte (Adesão ou Sistema)
+function ContadorQuota({ regra, pagas }: { regra: RegraQuota; pagas: number }) {
+  const quitada = pagas >= regra.parcelas;
+  return (
+    <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '16px 20px', marginBottom: 14 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 8, flexWrap: 'wrap', gap: 10 }}>
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+            {regra.rotulo}
+            <span style={{
+              marginLeft: 8, fontSize: 10, padding: '2px 8px', borderRadius: 10, textTransform: 'none',
+              background: quitada ? '#e8f5e9' : pagas > 0 ? '#fff8e1' : '#f1f5f9',
+              color: quitada ? '#2e7d32' : pagas > 0 ? '#f57f17' : '#616161',
+            }}>
+              {quitada ? `✓ Quitada (${regra.parcelas}/${regra.parcelas})` : `Em aberto (${pagas}/${regra.parcelas})`}
+            </span>
+          </div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: '#1e293b', marginTop: 2 }}>
+            {pagas} <span style={{ fontSize: 14, color: '#94a3b8', fontWeight: 600 }}>de {regra.parcelas} parcelas quitadas</span>
+          </div>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#15803d' }}>{moedaBR(pagas * regra.valorParcela)} quitados</div>
+          <div style={{ fontSize: 11, color: '#64748b' }}>Saldo restante: {moedaBR(Math.max(0, regra.parcelas - pagas) * regra.valorParcela)}</div>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, marginTop: 12 }}>
+        {Array.from({ length: regra.parcelas }).map((_, i) => {
+          const paga = i < pagas;
+          return (
+            <div
+              key={i}
+              style={{
+                background: paga ? '#2e7d32' : '#ffffff',
+                color: paga ? '#ffffff' : '#64748b',
+                border: paga ? '1px solid #1e5a22' : '1px solid #cbd5e1',
+                borderRadius: 8, padding: '10px 6px', textAlign: 'center', fontSize: 11, fontWeight: 700,
+              }}
+            >
+              {paga ? `✓ Parcela ${i + 1}` : `Parcela ${i + 1}`}
+              <div style={{ fontSize: 10, opacity: paga ? 0.9 : 0.6, fontWeight: 500, marginTop: 2 }}>{moedaBR(regra.valorParcela)}</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 const DESC_VAZIO: Descontos = {
   inss_percentual: 20,
-  seguro_vida_percentual: 4.15,
-  quota_parte_valor: 10,
+  seguro_vida_percentual: SEGURO_VIDA_VALOR,
+  quota_parte_valor: QUOTA_ADESAO.valorParcela,
   quota_parcelada: true,
-  quota_total_cotas: 5,
+  quota_total_cotas: QUOTA_ADESAO.parcelas,
   quota_cotas_pagas: 0,
+  quota_sistema_total_cotas: QUOTA_SISTEMA.parcelas,
+  quota_sistema_cotas_pagas: 0,
   rateio_percentual: 3,
   outras_descricao: '',
   outras_valor: 0,
@@ -842,14 +894,16 @@ const CandidatoDetalhe: React.FC<Props> = ({ candidato: candInicial, alocacoes: 
     } catch { showToast('Essa qualificação já existe ou houve um erro.', 'error'); }
   };
 
-  // Fechamento Mensal de Quotas
+  // Fechamento Mensal de Quotas (Adesão e Sistema)
+  const quotasQuitadas = (desc.quota_cotas_pagas ?? 0) >= QUOTA_ADESAO.parcelas
+    && (desc.quota_sistema_cotas_pagas ?? 0) >= QUOTA_SISTEMA.parcelas;
   const handleFechamentoMensal = async () => {
     if (!confirm(`Confirmar processamento do fechamento mensal para "${candidato.nome}"? Isso registrará o pagamento da cota mensal vigente.`)) return;
     setProcessandoFechamento(true);
     try {
       const res = await processarFechamentoMensal(candidato.id);
-      showToast(`Fechamento processado com sucesso! (${res.novasCotasPagas}/${res.totalCotas || 'única'} cotas pagas)${res.quitado ? ' - Quitado!' : ''}`, 'success');
-      setDesc((p) => ({ ...p, quota_cotas_pagas: res.novasCotasPagas }));
+      showToast(`Fechamento processado! Adesão ${res.novasCotasPagas}/${res.totalCotas} · Sistema ${res.sistemaCotasPagas ?? 0}/${res.sistemaTotalCotas ?? QUOTA_SISTEMA.parcelas} parcelas pagas${res.quitado ? ' - Quitado!' : ''}`, 'success');
+      setDesc((p) => ({ ...p, quota_cotas_pagas: res.novasCotasPagas, quota_sistema_cotas_pagas: res.sistemaCotasPagas ?? p.quota_sistema_cotas_pagas }));
       await carregarCotas();
       if (aba === 'auditoria') carregarAuditoria();
     } catch (e: any) {
@@ -1886,10 +1940,10 @@ const CandidatoDetalhe: React.FC<Props> = ({ candidato: candInicial, alocacoes: 
 
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '12px 14px' }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
-                    Seguro de Vida (%)
+                    Seguro de Vida (R$)
                   </div>
                   <div style={{ fontSize: 20, fontWeight: 800, color: '#0f172a' }}>
-                    4,15%
+                    {moedaBR(SEGURO_VIDA_VALOR)}
                   </div>
                   <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>Apólice coletiva MetLife</div>
                 </div>
@@ -1907,72 +1961,13 @@ const CandidatoDetalhe: React.FC<Props> = ({ candidato: candInicial, alocacoes: 
             </div>
 
             <div style={card}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 8 }}>
-                <p style={{ ...sTitle, marginBottom: 0, borderBottom: 'none', paddingBottom: 0 }}>
-                  Quota Parte
-                </p>
-                <span style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  background: (desc.quota_cotas_pagas ?? 0) >= (desc.quota_total_cotas ?? 5) ? '#e8f5e9' : (desc.quota_cotas_pagas ?? 0) > 0 ? '#fff8e1' : '#f5f5f5',
-                  color: (desc.quota_cotas_pagas ?? 0) >= (desc.quota_total_cotas ?? 5) ? '#2e7d32' : (desc.quota_cotas_pagas ?? 0) > 0 ? '#f57f17' : '#616161',
-                  padding: '3px 10px',
-                  borderRadius: 12
-                }}>
-                  {(desc.quota_cotas_pagas ?? 0) >= (desc.quota_total_cotas ?? 5) ? '✓ Quitado (5/5)' : `Em Aberto (${desc.quota_cotas_pagas ?? 0}/5)`}
-                </span>
-              </div>
+              <p style={{ ...sTitle, marginBottom: 6, borderBottom: 'none', paddingBottom: 0 }}>Quota Parte</p>
               <p style={{ fontSize: 12, color: '#64748b', marginBottom: 14 }}>
-                Subscrição de capital padronizada para todos os cooperados em <strong>5x parcelas de R$ 10,00</strong> (Total: R$ 50,00). O débito ocorre automaticamente a cada faturamento efetuado no módulo Financeiro.
+                Subscrição de capital padronizada para todos os cooperados: <strong>{QUOTA_ADESAO.rotulo}</strong> em {descreverQuota(QUOTA_ADESAO)} e{' '}
+                <strong>{QUOTA_SISTEMA.rotulo}</strong> em {descreverQuota(QUOTA_SISTEMA)}. O débito ocorre automaticamente a cada faturamento efetuado no módulo Financeiro.
               </p>
-
-              {/* Visual Contador de Parcelas */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '16px 20px', marginBottom: 14 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 8, flexWrap: 'wrap', gap: 10 }}>
-                  <div>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                      Contador de Quota Parte
-                    </div>
-                    <div style={{ fontSize: 20, fontWeight: 800, color: '#1e293b', marginTop: 2 }}>
-                      {desc.quota_cotas_pagas ?? 0} <span style={{ fontSize: 14, color: '#94a3b8', fontWeight: 600 }}>de {desc.quota_total_cotas ?? 5} parcelas quitadas</span>
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#15803d' }}>
-                      R$ {((desc.quota_cotas_pagas ?? 0) * 10).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} quitados
-                    </div>
-                    <div style={{ fontSize: 11, color: '#64748b' }}>
-                      Saldo restante: R$ {(Math.max(0, (desc.quota_total_cotas ?? 5) - (desc.quota_cotas_pagas ?? 0)) * 10).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Barra de Progresso visual com 5 blocos */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, marginTop: 12 }}>
-                  {Array.from({ length: 5 }).map((_, i) => {
-                    const paga = i < (desc.quota_cotas_pagas ?? 0);
-                    return (
-                      <div
-                        key={i}
-                        style={{
-                          background: paga ? '#2e7d32' : '#ffffff',
-                          color: paga ? '#ffffff' : '#64748b',
-                          border: paga ? '1px solid #1e5a22' : '1px solid #cbd5e1',
-                          borderRadius: 8,
-                          padding: '10px 6px',
-                          textAlign: 'center',
-                          fontSize: 11,
-                          fontWeight: 700,
-                          transition: 'all 0.2s',
-                        }}
-                      >
-                        {paga ? `✓ Parcela ${i + 1}` : `Parcela ${i + 1}`}
-                        <div style={{ fontSize: 10, opacity: paga ? 0.9 : 0.6, fontWeight: 500, marginTop: 2 }}>R$ 10,00</div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              <ContadorQuota regra={QUOTA_ADESAO} pagas={desc.quota_cotas_pagas ?? 0} />
+              <ContadorQuota regra={QUOTA_SISTEMA} pagas={desc.quota_sistema_cotas_pagas ?? 0} />
             </div>
 
             <div style={card}>
@@ -2029,16 +2024,16 @@ const CandidatoDetalhe: React.FC<Props> = ({ candidato: candInicial, alocacoes: 
                 <button
                   type="button"
                   onClick={handleFechamentoMensal}
-                  disabled={processandoFechamento || (desc.quota_cotas_pagas ?? 0) >= (desc.quota_total_cotas ?? 5)}
+                  disabled={processandoFechamento || quotasQuitadas}
                   style={{
-                    background: (desc.quota_cotas_pagas ?? 0) >= (desc.quota_total_cotas ?? 5) ? '#94a3b8' : '#2e7d32',
+                    background: quotasQuitadas ? '#94a3b8' : '#2e7d32',
                     color: '#fff',
                     border: 'none',
                     borderRadius: 6,
                     padding: '6px 12px',
                     fontSize: 12,
                     fontWeight: 700,
-                    cursor: (desc.quota_cotas_pagas ?? 0) >= (desc.quota_total_cotas ?? 5) ? 'not-allowed' : 'pointer',
+                    cursor: quotasQuitadas ? 'not-allowed' : 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6,
@@ -2047,9 +2042,9 @@ const CandidatoDetalhe: React.FC<Props> = ({ candidato: candInicial, alocacoes: 
                   <IconCheck size={14} />
                   {processandoFechamento
                     ? 'Processando…'
-                    : (desc.quota_cotas_pagas ?? 0) >= (desc.quota_total_cotas ?? 5)
-                      ? 'Quota Totalmente Paga (5/5)'
-                      : 'Processar Fechamento Mensal (+1 Parcela)'}
+                    : quotasQuitadas
+                      ? 'Quotas Totalmente Pagas'
+                      : 'Processar Fechamento Mensal (+1 Parcela de cada quota)'}
                 </button>
               </div>
               <div style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -2057,17 +2052,19 @@ const CandidatoDetalhe: React.FC<Props> = ({ candidato: candInicial, alocacoes: 
                   <span>INSS</span><span style={{ fontWeight: 700 }}>20,00%</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Seguro de Vida</span><span style={{ fontWeight: 700 }}>4,15%</span>
+                  <span>Seguro de Vida</span><span style={{ fontWeight: 700 }}>{moedaBR(SEGURO_VIDA_VALOR)} / mês</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span>Rateio</span><span style={{ fontWeight: 700 }}>3,00%</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Quota Parte</span>
-                  <span style={{ fontWeight: 700 }}>
-                    5x de R$ 10,00 ({desc.quota_cotas_pagas ?? 0}/5 pagas · R$ {((desc.quota_cotas_pagas ?? 0) * 10).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} de R$ 50,00)
-                  </span>
-                </div>
+                {([[QUOTA_ADESAO, desc.quota_cotas_pagas ?? 0], [QUOTA_SISTEMA, desc.quota_sistema_cotas_pagas ?? 0]] as [RegraQuota, number][]).map(([q, pagas]) => (
+                  <div key={q.chave} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>{q.rotulo}</span>
+                    <span style={{ fontWeight: 700 }}>
+                      {q.parcelas}x de {moedaBR(q.valorParcela)} ({pagas}/{q.parcelas} pagas · {moedaBR(pagas * q.valorParcela)} de {moedaBR(totalQuota(q))})
+                    </span>
+                  </div>
+                ))}
                 {outrosDescontos.filter((i) => Number(i.valor) > 0).map((item, idx) => (
                   <div key={idx} style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span>{item.descricao || 'Outros'}</span>

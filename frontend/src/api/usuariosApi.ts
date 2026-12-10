@@ -27,10 +27,12 @@ export const TIPOS_USUARIO: { valor: TipoUsuario; rotulo: string }[] = [
   { valor: 'faturamento', rotulo: 'Faturamento' },
   { valor: 'financeiro', rotulo: 'Financeiro' },
   { valor: 'suporte', rotulo: 'Suporte' },
-  { valor: 'escalista', rotulo: 'Escalista (somente Escalas)' },
 ];
 
+// A Goldcooper não utiliza o tipo Escalista: ele não aparece para seleção,
+// só mantém o rótulo para exibir algum registro legado.
 export function rotuloTipoUsuario(tipo: TipoUsuario): string {
+  if (tipo === 'escalista') return 'Escalista (desativado)';
   return TIPOS_USUARIO.find((t) => t.valor === tipo)?.rotulo ?? tipo;
 }
 

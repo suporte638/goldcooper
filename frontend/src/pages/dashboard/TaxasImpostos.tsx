@@ -101,7 +101,7 @@ const TaxasImpostos: React.FC = () => {
         if (p.inss_patronal === undefined) p.inss_patronal = 20.00;
         if (p.dar_pre === undefined) p.dar_pre = 8.33;
         if (p.salario_minimo_base === undefined) p.salario_minimo_base = 1621.00;
-        if (p.seguro_vida_valor === undefined) p.seguro_vida_valor = 4.12;
+        if (p.seguro_vida_valor === undefined) p.seguro_vida_valor = 4.15;
         if (p.rateio_percentual === undefined) p.rateio_percentual = 3.00;
         if (p.cota_parte_integracao === undefined) p.cota_parte_integracao = 10.00;
         if (p.inss_teto === undefined) p.inss_teto = 8475.55;

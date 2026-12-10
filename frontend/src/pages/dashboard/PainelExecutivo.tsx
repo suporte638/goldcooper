@@ -55,6 +55,7 @@ import {
 import { excluirEmpresa } from '../../api/empresasApi';
 import { buscarEnderecoPorCep, dataHoje, dataSeisMesesAtras, formatarCEP, formatarCNPJ, formatarCPF, formatarDataBR, formatarDataHora, formatarMoeda, formatarTelefone, validarCNPJ, validarCPF } from '../../utils/formatters';
 import { getAppName } from '../../theme/applyTheme';
+import { ATIVIDADES_COOPERATIVA, GRUPOS_ATIVIDADES, NOMES_ATIVIDADES } from '../../data/atividadesCooperativa';
 import { IconClipboard, IconBriefcase, IconCalendar, IconMail, IconX, IconAlert, IconSearch, IconCheck, IconEdit, IconPrint, IconDownload, IconEye, IconEyeOff, IconBell } from '../../components/Icons';
 
 type Aba = 'dados' | 'trabalhos' | 'reunioes';
@@ -75,6 +76,32 @@ const STATUS_PERMITE_EDICAO_PROPOSTA: StatusTrabalho[] = ['em_aberto', 'em_andam
 // MySQL2 retorna colunas DECIMAL como strings; n() garante aritmética correta.
 function n(v: unknown, def = 0): number { const x = Number(v); return isNaN(x) ? def : x; }
 function pct(v?: number | string | null, def = 0) { return n(v, def) / 100; }
+
+// O simulador grava o cargo em caixa alta; normaliza para o nome oficial da relação de atividades.
+const semAcentoMaiusculo = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+function atividadeOficial(cargo: string): string | undefined {
+  const alvo = semAcentoMaiusculo(cargo || '');
+  return NOMES_ATIVIDADES.find((nome) => semAcentoMaiusculo(nome) === alvo);
+}
+
+// Opções do select de cargo agrupadas conforme a relação de atividades da cooperativa (com CBO).
+// Um cargo antigo fora da relação aparece só para não perder o valor gravado.
+function OpcoesAtividades({ cargoAtual }: { cargoAtual: string }) {
+  const legado = cargoAtual && !atividadeOficial(cargoAtual) ? cargoAtual : '';
+  return (
+    <>
+      <option value="">— Selecione a atividade —</option>
+      {legado && <option value={legado}>{legado} (fora da relação de atividades)</option>}
+      {GRUPOS_ATIVIDADES.map((g) => (
+        <optgroup key={g} label={g}>
+          {ATIVIDADES_COOPERATIVA.filter((a) => a.grupo === g).map((a) => (
+            <option key={a.cbo + a.ocupacao} value={a.ocupacao}>{a.ocupacao} — CBO {a.cbo}</option>
+          ))}
+        </optgroup>
+      ))}
+    </>
+  );
+}
 
 // Salário mínimo legal — base de cálculo para insalubridade (Art. 7º, XXIII CF / Lei 12.690/12)
 const SALARIO_MINIMO = 1621;
@@ -852,7 +879,7 @@ const PainelExecutivo: React.FC = () => {
   const [salvandoParam, setSalvandoParam] = useState(false);
 
   // Cargos disponíveis (carregados da cooperativa GOLDCOOPER via taxas-service)
-  const [cargosCoop, setCargosCoop] = useState<string[]>([]);
+  const cargosCoop = NOMES_ATIVIDADES; // relação de atividades da cooperativa (data/atividadesCooperativa.ts)
 
   // Proposta comercial
   const [atividades, setAtividades] = useState<AtividadeProposta[]>([]);
@@ -923,15 +950,6 @@ const PainelExecutivo: React.FC = () => {
       ]);
       setEmpresas(lista);
       setMetricas(m);
-      if (taxas?.cargos) {
-        // Pega os cargos da cooperativa GOLDCOOPER (primeira chave) ou todos concatenados
-        const todosCargos = Object.values(taxas.cargos)
-          .flat()
-          .map((c) => c.cargo)
-          .filter(Boolean)
-          .sort((a, b) => a.localeCompare(b, 'pt-BR'));
-        setCargosCoop([...new Set(todosCargos)]);
-      }
       verificarReunioesPendentesFeedback();
     } catch (e) {
       setErroCarregamento(e instanceof Error ? e.message : 'Erro ao carregar empresas.');
@@ -1301,7 +1319,7 @@ const PainelExecutivo: React.FC = () => {
       cofins_rc: parametros.cofins_percentual ?? 3.00,
       iss_geral: parametros.iss_percentual ?? 2.50,
       salario_minimo_base: SALARIO_MINIMO,
-      seguro_vida_valor: (parametros as any).seguro_vida_valor ?? 4.12,
+      seguro_vida_valor: (parametros as any).seguro_vida_valor ?? 4.15,
       rateio_percentual: parametros.rateio_percentual ?? 3.00,
       cota_parte_integracao: (parametros as any).cota_parte_integracao ?? 10.00,
       inss_teto: (parametros as any).inss_teto ?? 8475.55,
@@ -1314,6 +1332,11 @@ const PainelExecutivo: React.FC = () => {
 
   const handleAdicionarFuncaoDoSimulador = async (funcao: FuncaoCalculada) => {
     if (!trabalhoAtivo) return;
+    const cargoOficial = atividadeOficial(funcao.cargo);
+    if (!cargoOficial) {
+      showToast(`"${funcao.cargo}" não está na relação de atividades da cooperativa. Escolha uma atividade da lista.`, 'error');
+      return;
+    }
     try {
       let insalub: TipoInsalubridade = 'sem_risco';
       if (funcao.insalubridade === 'BAIXO') insalub = 'pre';
@@ -1333,7 +1356,7 @@ const PainelExecutivo: React.FC = () => {
       }
 
       const novaAtiv: NovaAtividadeProposta = {
-        cargo: funcao.cargo,
+        cargo: cargoOficial,
         quantidade: funcao.quantidade,
         salarioBase: funcao.salario_base,
         vrDias: funcao.vr_dias,
@@ -1562,34 +1585,14 @@ const PainelExecutivo: React.FC = () => {
       <div className="form-row" style={{ alignItems: 'flex-end', gap: 8, marginBottom: 4, paddingRight: novasAtividades.length > 1 ? 36 : 0 }}>
         <div className="form-field" style={{ flex: 2, marginBottom: 0 }}>
           <label>Cargo / Função *</label>
-          {cargosCoop.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <select
-                className="escala-select"
-                style={{ width: '100%' }}
-                value={cargosCoop.includes(a.cargo) ? a.cargo : '__outro__'}
-                onChange={(e) => {
-                  if (e.target.value !== '__outro__') atualizarLinhaAtividade(idx, 'cargo', e.target.value);
-                  else atualizarLinhaAtividade(idx, 'cargo', '');
-                }}
-              >
-                <option value="">— Selecione o cargo —</option>
-                {cargosCoop.map((c) => <option key={c} value={c}>{c}</option>)}
-                <option value="__outro__">✏ Outro (digitar)</option>
-              </select>
-              {(!cargosCoop.includes(a.cargo)) && (
-                <input
-                  className="form-input"
-                  placeholder="Digite o cargo..."
-                  value={a.cargo}
-                  onChange={(e) => atualizarLinhaAtividade(idx, 'cargo', e.target.value)}
-                  autoFocus
-                />
-              )}
-            </div>
-          ) : (
-            <input className="form-input" placeholder="Ex: Auxiliar de Produção" value={a.cargo} onChange={(e) => atualizarLinhaAtividade(idx, 'cargo', e.target.value)} />
-          )}
+          <select
+            className="escala-select"
+            style={{ width: '100%' }}
+            value={atividadeOficial(a.cargo) ?? a.cargo}
+            onChange={(e) => atualizarLinhaAtividade(idx, 'cargo', e.target.value)}
+          >
+            <OpcoesAtividades cargoAtual={a.cargo} />
+          </select>
         </div>
         <div className="form-field form-field-small" style={{ marginBottom: 0 }}>
           <label>Qtd.</label>
@@ -2242,33 +2245,14 @@ const PainelExecutivo: React.FC = () => {
                                           <div className="form-row" style={{ gap: 8, marginBottom: 4 }}>
                                             <div className="form-field" style={{ flex: 2, marginBottom: 0 }}>
                                               <label>Cargo *</label>
-                                              {cargosCoop.length > 0 ? (
-                                                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                                                  <select
-                                                    className="escala-select"
-                                                    style={{ width: '100%' }}
-                                                    value={cargosCoop.includes(editandoAtividade.cargo) ? editandoAtividade.cargo : '__outro__'}
-                                                    onChange={(e) => {
-                                                      if (e.target.value !== '__outro__') setEditandoAtividade((p) => p ? { ...p, cargo: e.target.value } : p);
-                                                      else setEditandoAtividade((p) => p ? { ...p, cargo: '' } : p);
-                                                    }}
-                                                  >
-                                                    <option value="">— Selecione o cargo —</option>
-                                                    {cargosCoop.map((c) => <option key={c} value={c}>{c}</option>)}
-                                                    <option value="__outro__">✏ Outro (digitar)</option>
-                                                  </select>
-                                                  {!cargosCoop.includes(editandoAtividade.cargo) && (
-                                                    <input
-                                                      className="form-input"
-                                                      placeholder="Digite o cargo..."
-                                                      value={editandoAtividade.cargo}
-                                                      onChange={(e) => setEditandoAtividade((p) => p ? { ...p, cargo: e.target.value } : p)}
-                                                    />
-                                                  )}
-                                                </div>
-                                              ) : (
-                                                <input className="form-input" value={editandoAtividade.cargo} onChange={(e) => setEditandoAtividade((p) => p ? { ...p, cargo: e.target.value } : p)} />
-                                              )}
+                                              <select
+                                                className="escala-select"
+                                                style={{ width: '100%' }}
+                                                value={atividadeOficial(editandoAtividade.cargo) ?? editandoAtividade.cargo}
+                                                onChange={(e) => setEditandoAtividade((p) => p ? { ...p, cargo: e.target.value } : p)}
+                                              >
+                                                <OpcoesAtividades cargoAtual={editandoAtividade.cargo} />
+                                              </select>
                                             </div>
                                             <div className="form-field form-field-small" style={{ marginBottom: 0 }}>
                                               <label>Qtd.</label>
@@ -3311,7 +3295,14 @@ const PainelExecutivo: React.FC = () => {
                                       <div className="form-row" style={{ gap: 8, marginBottom: 4 }}>
                                         <div className="form-field" style={{ flex: 2, marginBottom: 0 }}>
                                           <label>Cargo *</label>
-                                          <input className="form-input" value={editandoAtividade.cargo} onChange={(e) => setEditandoAtividade((p) => p ? { ...p, cargo: e.target.value } : p)} />
+                                          <select
+                                                className="escala-select"
+                                                style={{ width: '100%' }}
+                                                value={atividadeOficial(editandoAtividade.cargo) ?? editandoAtividade.cargo}
+                                                onChange={(e) => setEditandoAtividade((p) => p ? { ...p, cargo: e.target.value } : p)}
+                                              >
+                                                <OpcoesAtividades cargoAtual={editandoAtividade.cargo} />
+                                              </select>
                                         </div>
                                         <div className="form-field form-field-small" style={{ marginBottom: 0 }}>
                                           <label>Qtd.</label>

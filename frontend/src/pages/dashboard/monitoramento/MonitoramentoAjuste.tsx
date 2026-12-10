@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { USA_ESCALAS } from '../../../data/regrasOperacao';
 import './MonitoramentoAjuste.css';
 import { useToast } from '../../../components/ToastContext';
 import { useAuth } from '../../../auth/AuthContext';
@@ -352,7 +353,7 @@ export const MonitoramentoAjuste: React.FC = () => {
                     />
                   </th>
                 )}
-                <th>Data</th><th>Dia</th><th>Escala</th><th>Entrada</th><th>Saída refeição</th><th>Volta refeição</th><th>Saída</th>
+                <th>Data</th><th>Dia</th>{USA_ESCALAS && <th>Escala</th>}<th>Entrada</th><th>Saída refeição</th><th>Volta refeição</th><th>Saída</th>
                 <th>Total</th><th>Situação</th><th>Observação</th>{podeEditar && <th />}
               </tr>
             </thead>
@@ -375,7 +376,7 @@ export const MonitoramentoAjuste: React.FC = () => {
                     )}
                     <td>{formatarDataBR(l.data)}</td>
                     <td>{DIAS_SEMANA[dow]}</td>
-                    <td className="aj-sub">{l.escalas.length ? l.escalas.map((e) => `${e.hora_inicio}–${e.hora_fim}`).join(', ') : '—'}</td>
+                    {USA_ESCALAS && <td className="aj-sub">{l.escalas.length ? l.escalas.map((e) => `${e.hora_inicio}–${e.hora_fim}`).join(', ') : '—'}</td>}
                     <td>{j?.entrada ? horaDe(j.entrada) : '—'}</td>
                     <td>{ref?.ini ? horaDe(ref.ini) : '—'}</td>
                     <td>{ref?.fim ? horaDe(ref.fim) : '—'}</td>

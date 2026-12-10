@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { USA_ESCALAS } from '../data/regrasOperacao';
 import { dataLocalISO, parseDataHoraServidor } from '../utils/formatters';
 import { useHistory, useLocation } from 'react-router-dom';
 import { IonPage, IonContent, IonAlert, IonModal, IonButton } from '@ionic/react';
@@ -1012,7 +1013,7 @@ export const AppCooperado: React.FC = () => {
         return;
       }
       // Sem escala lançada: marcações bloqueadas
-      const janela = janelaEntrada(new Date(), dados.escalasPrevistas ?? [], null, { exigirEscala: true });
+      const janela = janelaEntrada(new Date(), dados.escalasPrevistas ?? [], null, { exigirEscala: USA_ESCALAS });
       if (janela.semEscala) {
         emitirAlertaSonoro('erro');
         alert('Você não possui escala lançada para este período. As marcações ficam bloqueadas até a escala ser cadastrada. Procure a escalista ou a supervisão.');
@@ -1256,7 +1257,7 @@ export const AppCooperado: React.FC = () => {
   // Entrada: até 15 min antes do plantão previsto · Saída: após 1h de jornada ·
   // Refeição e Pausa: só aparecem com a jornada iniciada e não ficam abertas ao mesmo tempo.
   const janelaEntradaAtual = useMemo(
-    () => janelaEntrada(horaAtual, dados?.escalasPrevistas ?? [], null, { exigirEscala: true }),
+    () => janelaEntrada(horaAtual, dados?.escalasPrevistas ?? [], null, { exigirEscala: USA_ESCALAS }),
     [horaAtual, dados]
   );
   const msParaFinalizar = jornadaIniciada && !jornadaFinalizada ? msParaLiberarFimJornada(jornadaIniciada.timestampDispositivo, horaAtual) : 0;
@@ -3085,12 +3086,12 @@ export const AppCooperado: React.FC = () => {
         <nav style={{
           position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)',
           width: '100%', maxWidth: 480, background: '#ffffff', borderTop: '1px solid #e5e7eb',
-          display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', zIndex: 1000,
+          display: 'grid', gridTemplateColumns: `repeat(${USA_ESCALAS ? 6 : 5}, 1fr)`, zIndex: 1000,
           padding: '6px 0 max(8px, env(safe-area-inset-bottom, 8px))', boxShadow: '0 -4px 16px rgba(0,0,0,0.06)'
         }}>
           {[
             { id: 'ponto', label: 'Ponto', Icon: IconClock },
-            { id: 'escalas', label: 'Escalas', Icon: IconCalendar },
+            ...(USA_ESCALAS ? [{ id: 'escalas', label: 'Escalas', Icon: IconCalendar }] : []),
             { id: 'vaga', label: 'Vagas', Icon: IconBriefcase },
             { id: 'dados', label: 'Meus Dados', Icon: IconUser },
             { id: 'documentos', label: 'Documentos', Icon: IconFile },
