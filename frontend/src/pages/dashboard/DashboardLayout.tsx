@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { Redirect, Route, Switch } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Redirect, Route, Switch, useLocation } from 'react-router-dom';
+import { useTelaPequena } from '../../hooks/useTelaPequena';
+import { getAppName, getLogoPath } from '../../theme/applyTheme';
 import { IonContent, IonPage } from '@ionic/react';
 import { useAuth } from '../../auth/AuthContext';
 import { usePermissoes } from '../../auth/PermissoesContext';
@@ -75,6 +77,12 @@ const DashboardLayout: React.FC = () => {
   const { usuario } = useAuth();
   const { permissoes, temPermissao } = usePermissoes();
   const [collapsed, setCollapsed] = useState(false);
+  // Celular: o menu vira uma gaveta aberta pelo botão ☰ da barra superior
+  const telaPequena = useTelaPequena();
+  const [menuAberto, setMenuAberto] = useState(false);
+  const location = useLocation();
+  useEffect(() => { setMenuAberto(false); }, [location.pathname]);
+  useEffect(() => { if (!telaPequena) setMenuAberto(false); }, [telaPequena]);
 
   if (!usuario) {
     return <Redirect to="/login" />;
@@ -119,8 +127,22 @@ const DashboardLayout: React.FC = () => {
   return (
     <IonPage>
       <IonContent className="dashboard-content" fullscreen>
-        <div className="dashboard-layout">
-          <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((prev) => !prev)} />
+        <div className={`dashboard-layout ${telaPequena ? 'dashboard-layout-celular' : ''}`}>
+          {telaPequena && (
+            <header className="dashboard-topbar">
+              <button type="button" className="dashboard-topbar-menu" onClick={() => setMenuAberto(true)} aria-label="Abrir menu">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
+              </button>
+              <img src={getLogoPath()} alt={getAppName()} className="dashboard-topbar-logo" />
+            </header>
+          )}
+          {telaPequena && menuAberto && <div className="dashboard-gaveta-fundo" onClick={() => setMenuAberto(false)} />}
+          <div className={telaPequena ? `dashboard-gaveta ${menuAberto ? 'dashboard-gaveta-aberta' : ''}` : 'dashboard-sidebar-fixa'}>
+            <Sidebar
+              collapsed={telaPequena ? false : collapsed}
+              onToggle={() => (telaPequena ? setMenuAberto(false) : setCollapsed((prev) => !prev))}
+            />
+          </div>
           <main className="dashboard-main">
             <Switch>
               <Route exact path="/dashboard/empresas">

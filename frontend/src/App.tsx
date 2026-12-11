@@ -22,6 +22,7 @@ import '@ionic/react/css/display.css';
 
 import './theme/variables.css';
 import './theme/forms.css';
+import './theme/mobile.css';
 
 setupIonicReact();
 

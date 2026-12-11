@@ -1,0 +1,213 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Painel no celular (até 768px)
+ *
+ * Boa parte das telas usa estilos escritos direto no componente (style={{...}}),
+ * com grades de 2 a 6 colunas, larguras fixas em px e modais próprios. Estas
+ * regras adaptam esses padrões sem mexer em cada tela:
+ *  - grades de colunas fixas viram 1 coluna (ou 2, quando são blocos pequenos);
+ *  - nada fica mais largo que a tela; tabelas rolam para o lado dentro do card;
+ *  - modais (Ionic e próprios) ocupam a tela inteira.
+ * Telas que já usam auto-fit/auto-fill continuam como estão.
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  /* ── Grades ─────────────────────────────────────────────────────────────── */
+  .dashboard-main [style*="grid-template-columns"]:not([style*="auto-fit"]):not([style*="auto-fill"]),
+  ion-modal [style*="grid-template-columns"]:not([style*="auto-fit"]):not([style*="auto-fill"]),
+  .modal-overlay-custom [style*="grid-template-columns"]:not([style*="auto-fit"]):not([style*="auto-fill"]) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  /* Blocos pequenos (contadores, parcelas, KPIs): 2 por linha em vez de 1 */
+  .dashboard-main [style*="grid-template-columns: repeat(3"],
+  .dashboard-main [style*="grid-template-columns: repeat(4"],
+  .dashboard-main [style*="grid-template-columns: repeat(5"],
+  .dashboard-main [style*="grid-template-columns: repeat(6"],
+  .dashboard-main [style*="grid-template-columns: repeat(7"],
+  .dashboard-main [style*="grid-template-columns: repeat(10"],
+  ion-modal [style*="grid-template-columns: repeat(4"],
+  ion-modal [style*="grid-template-columns: repeat(5"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  /* Grades auto-fit com mínimo maior que a tela */
+  .dashboard-main [style*="auto-fit"],
+  .dashboard-main [style*="auto-fill"] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)) !important;
+  }
+
+  /* Itens de grade que ocupavam várias colunas */
+  .dashboard-main [style*="grid-column"],
+  ion-modal [style*="grid-column"] {
+    grid-column: auto !important;
+  }
+
+  /* ── Larguras ───────────────────────────────────────────────────────────── */
+  .dashboard-main div,
+  .dashboard-main section,
+  .dashboard-main form,
+  .dashboard-main input,
+  .dashboard-main select,
+  .dashboard-main textarea,
+  .dashboard-main img,
+  .dashboard-main iframe,
+  .dashboard-main canvas,
+  ion-modal div,
+  ion-modal input,
+  ion-modal select,
+  ion-modal textarea {
+    max-width: 100%;
+  }
+
+  /* Larguras mínimas fixas empurravam a página para o lado */
+  .dashboard-main div[style*="min-width"]:not([style*="position: absolute"]),
+  .dashboard-main label[style*="min-width"],
+  .dashboard-main span[style*="min-width"],
+  ion-modal div[style*="min-width"]:not([style*="position: absolute"]) {
+    min-width: 0 !important;
+  }
+
+  /* Linhas em flex quebram para a linha de baixo em vez de espremer */
+  .dashboard-main div[style*="display: flex"]:not([style*="flex-direction: column"]):not([style*="nowrap"]),
+  .dashboard-main [style*="display: inline-flex"]:not([style*="nowrap"]),
+  ion-modal div[style*="display: flex"]:not([style*="flex-direction: column"]):not([style*="nowrap"]) {
+    flex-wrap: wrap;
+  }
+
+  .dashboard-main .form-row,
+  ion-modal .form-row {
+    flex-direction: column;
+    flex-wrap: wrap;
+  }
+
+  .dashboard-main .form-row > *,
+  ion-modal .form-row > * {
+    width: 100%;
+    flex: 1 1 auto !important;
+  }
+
+  /* Textos longos (e-mails, CPFs, códigos) quebram dentro do card */
+  .dashboard-main,
+  ion-modal {
+    overflow-wrap: break-word; /* só parte palavras maiores que a linha; não espreme botões */
+  }
+
+  /* Botões e etiquetas não encolhem até virar uma letra por linha */
+  .dashboard-main button,
+  ion-modal button {
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+
+  /* Paddings grandes dos cards */
+  .dashboard-main div[style*="padding: 40px"],
+  .dashboard-main div[style*="padding: 32px"],
+  .dashboard-main div[style*="padding: 28px"],
+  .dashboard-main div[style*="padding: 24px 28px"] {
+    padding: 16px !important;
+  }
+
+  /* Filtros (Monitoramento, Financeiro, Relatórios...): um campo por linha */
+  .monitoramento-filters-card .filter-item,
+  .dashboard-main .filter-item {
+    flex: 1 1 100% !important;
+    width: 100%;
+  }
+
+  .dashboard-main .filter-item input,
+  .dashboard-main .filter-item select {
+    width: 100%;
+  }
+
+  /* ── Tabelas: rolam para o lado dentro do próprio card ─────────────────── */
+  .dashboard-main table,
+  ion-modal table,
+  .modal-overlay-custom table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .dashboard-main table th,
+  .dashboard-main table td {
+    overflow-wrap: normal;
+  }
+
+  /* Barras de abas: rolam para o lado */
+  .exec-abas,
+  .monitoramento-tabs-nav {
+    overflow-x: auto;
+    flex-wrap: nowrap !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .exec-abas > *,
+  .monitoramento-tabs-nav > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  /* ── Modais ─────────────────────────────────────────────────────────────── */
+  ion-modal:not(.modal-pequeno) {
+    --width: 100% !important;
+    --max-width: 100% !important;
+    --height: 100% !important;
+    --max-height: 100% !important;
+    --border-radius: 0 !important;
+  }
+
+  ion-modal:not(.modal-pequeno)::part(content) {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+  }
+
+  /* Confirmações curtas: caixa central quase da largura da tela */
+  ion-modal.modal-pequeno::part(content) {
+    --width: calc(100% - 24px);
+    width: calc(100% - 24px) !important;
+    max-width: 440px;
+  }
+
+  .modal-overlay-custom {
+    padding: 0 !important;
+    align-items: stretch !important;
+  }
+
+  .modal-dialog-custom {
+    max-width: 100% !important;
+    max-height: 100% !important;
+    height: 100%;
+    border-radius: 0 !important;
+  }
+
+  /* Modais próprios feitos com position: fixed + caixa central de largura fixa */
+  .dashboard-main div[style*="position: fixed"][style*="inset: 0"],
+  .dashboard-main div[style*="position: fixed"][style*="top: 0"] {
+    padding: 0 !important;
+    align-items: stretch !important;
+  }
+
+  .dashboard-main div[style*="position: fixed"][style*="inset: 0"] > div,
+  .dashboard-main div[style*="position: fixed"][style*="top: 0"] > div {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    min-height: 100%;
+    border-radius: 0 !important;
+    overflow-y: auto;
+  }
+
+  /* Botões de ação do rodapé dos modais ocupam a largura */
+  .modal-acoes,
+  .modal-dialog-footer {
+    flex-wrap: wrap;
+  }
+}
+
+/* ── Gaveta do menu: sombra só quando aberta (fechada, vazava na borda) ── */
+.dashboard-gaveta:not(.dashboard-gaveta-aberta) {
+  box-shadow: none;
+}
