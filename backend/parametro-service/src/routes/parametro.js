@@ -90,7 +90,7 @@ router.get('/parametro/empresas/:id', async (req, res) => {
   if (!acesso) return;
   try {
     if (!(await empresaVisivelNoParametro(req.params.id, { somenteAtivos: !acesso.completo }))) {
-      return res.status(404).json({ erro: 'Cliente não disponível no Parâmetro (requer Negócio Fechado e, para visualização, status Ativo).' });
+      return res.status(404).json({ erro: 'Cliente não disponível no Parâmetro (para perfis de visualização é preciso Negócio Fechado e status Ativo).' });
     }
     const empresa = await buscarEmpresaCompletaPorId(req.params.id);
     if (!empresa) return res.status(404).json({ erro: 'Empresa não encontrada.' });

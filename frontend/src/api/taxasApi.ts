@@ -2,7 +2,7 @@ import { apiGet, apiPut } from './httpClient';
 
 export interface TaxasData {
   parametros: Record<string, number>;
-  cargos: Record<string, { id: number; cargo: string; ordem: number }[]>;
+  cargos: Record<string, { id: number; cargo: string; cbo?: string | null; ordem: number }[]>;
 }
 
 export async function carregarTaxas(): Promise<TaxasData> {

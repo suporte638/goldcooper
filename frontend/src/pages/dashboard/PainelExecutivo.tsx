@@ -55,7 +55,7 @@ import {
 import { excluirEmpresa } from '../../api/empresasApi';
 import { buscarEnderecoPorCep, dataHoje, dataSeisMesesAtras, formatarCEP, formatarCNPJ, formatarCPF, formatarDataBR, formatarDataHora, formatarMoeda, formatarTelefone, validarCNPJ, validarCPF } from '../../utils/formatters';
 import { getAppName } from '../../theme/applyTheme';
-import { ATIVIDADES_COOPERATIVA, GRUPOS_ATIVIDADES, NOMES_ATIVIDADES } from '../../data/atividadesCooperativa';
+import { ATIVIDADES_COOPERATIVA, GRUPOS_ATIVIDADES, NOMES_ATIVIDADES, cboDaAtividade, normalizarNomeCargo } from '../../data/atividadesCooperativa';
 import { IconClipboard, IconBriefcase, IconCalendar, IconMail, IconX, IconAlert, IconSearch, IconCheck, IconEdit, IconPrint, IconDownload, IconEye, IconEyeOff, IconBell } from '../../components/Icons';
 
 type Aba = 'dados' | 'trabalhos' | 'reunioes';
@@ -77,28 +77,36 @@ const STATUS_PERMITE_EDICAO_PROPOSTA: StatusTrabalho[] = ['em_aberto', 'em_andam
 function n(v: unknown, def = 0): number { const x = Number(v); return isNaN(x) ? def : x; }
 function pct(v?: number | string | null, def = 0) { return n(v, def) / 100; }
 
-// O simulador grava o cargo em caixa alta; normaliza para o nome oficial da relação de atividades.
-const semAcentoMaiusculo = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
-function atividadeOficial(cargo: string): string | undefined {
-  const alvo = semAcentoMaiusculo(cargo || '');
-  return NOMES_ATIVIDADES.find((nome) => semAcentoMaiusculo(nome) === alvo);
+// Cargos das propostas = Taxas e Impostos → Cargos & Funções (GOLDCOOPER), inicialmente a relação
+// de atividades da cooperativa. O simulador grava o cargo em caixa alta; normaliza para o nome da lista.
+function atividadeOficial(cargo: string, lista: string[]): string | undefined {
+  const alvo = normalizarNomeCargo(cargo || '');
+  return lista.find((nome) => normalizarNomeCargo(nome) === alvo);
 }
 
-// Opções do select de cargo agrupadas conforme a relação de atividades da cooperativa (com CBO).
-// Um cargo antigo fora da relação aparece só para não perder o valor gravado.
-function OpcoesAtividades({ cargoAtual }: { cargoAtual: string }) {
-  const legado = cargoAtual && !atividadeOficial(cargoAtual) ? cargoAtual : '';
+// Opções do select de cargo, agrupadas como na relação de atividades (com CBO). Cargos incluídos em
+// Taxas e Impostos fora da relação ficam em "Outros cargos"; um cargo antigo que saiu da lista
+// aparece só para não perder o valor gravado.
+function OpcoesAtividades({ cargoAtual, lista, cbos }: { cargoAtual: string; lista: string[]; cbos: Record<string, string> }) {
+  const legado = cargoAtual && !atividadeOficial(cargoAtual, lista) ? cargoAtual : '';
+  const grupoDe = (nome: string) => ATIVIDADES_COOPERATIVA.find((a) => normalizarNomeCargo(a.ocupacao) === normalizarNomeCargo(nome))?.grupo;
+  const rotulo = (nome: string) => {
+    const cbo = cbos[nome] || cboDaAtividade(nome);
+    return cbo ? `${nome} — CBO ${cbo}` : nome;
+  };
+  const grupos: string[] = [...GRUPOS_ATIVIDADES, 'Outros cargos'];
   return (
     <>
-      <option value="">— Selecione a atividade —</option>
-      {legado && <option value={legado}>{legado} (fora da relação de atividades)</option>}
-      {GRUPOS_ATIVIDADES.map((g) => (
-        <optgroup key={g} label={g}>
-          {ATIVIDADES_COOPERATIVA.filter((a) => a.grupo === g).map((a) => (
-            <option key={a.cbo + a.ocupacao} value={a.ocupacao}>{a.ocupacao} — CBO {a.cbo}</option>
-          ))}
-        </optgroup>
-      ))}
+      <option value="">— Selecione o cargo —</option>
+      {legado && <option value={legado}>{legado} (fora da lista de Cargos & Funções)</option>}
+      {grupos.map((g) => {
+        const itens = lista.filter((nome) => (grupoDe(nome) ?? 'Outros cargos') === g);
+        return itens.length ? (
+          <optgroup key={g} label={g}>
+            {itens.map((nome) => <option key={nome} value={nome}>{rotulo(nome)}</option>)}
+          </optgroup>
+        ) : null;
+      })}
     </>
   );
 }
@@ -879,7 +887,9 @@ const PainelExecutivo: React.FC = () => {
   const [salvandoParam, setSalvandoParam] = useState(false);
 
   // Cargos disponíveis (carregados da cooperativa GOLDCOOPER via taxas-service)
-  const cargosCoop = NOMES_ATIVIDADES; // relação de atividades da cooperativa (data/atividadesCooperativa.ts)
+  // Cargos & Funções de Taxas e Impostos (GOLDCOOPER); até carregar, a relação de atividades da cooperativa
+  const [cargosCoop, setCargosCoop] = useState<string[]>(NOMES_ATIVIDADES);
+  const [cbosCoop, setCbosCoop] = useState<Record<string, string>>({});
 
   // Proposta comercial
   const [atividades, setAtividades] = useState<AtividadeProposta[]>([]);
@@ -950,6 +960,11 @@ const PainelExecutivo: React.FC = () => {
       ]);
       setEmpresas(lista);
       setMetricas(m);
+      const listaTaxas = taxas?.cargos?.['GOLDCOOPER'] ?? [];
+      if (listaTaxas.length > 0) {
+        setCargosCoop([...new Set(listaTaxas.map((c) => c.cargo).filter(Boolean))]);
+        setCbosCoop(Object.fromEntries(listaTaxas.filter((c) => c.cbo).map((c) => [c.cargo, String(c.cbo)])));
+      }
       verificarReunioesPendentesFeedback();
     } catch (e) {
       setErroCarregamento(e instanceof Error ? e.message : 'Erro ao carregar empresas.');
@@ -1332,9 +1347,9 @@ const PainelExecutivo: React.FC = () => {
 
   const handleAdicionarFuncaoDoSimulador = async (funcao: FuncaoCalculada) => {
     if (!trabalhoAtivo) return;
-    const cargoOficial = atividadeOficial(funcao.cargo);
+    const cargoOficial = atividadeOficial(funcao.cargo, cargosCoop);
     if (!cargoOficial) {
-      showToast(`"${funcao.cargo}" não está na relação de atividades da cooperativa. Escolha uma atividade da lista.`, 'error');
+      showToast(`"${funcao.cargo}" não está em Cargos & Funções (Taxas e Impostos). Escolha um cargo da lista.`, 'error');
       return;
     }
     try {
@@ -1588,10 +1603,10 @@ const PainelExecutivo: React.FC = () => {
           <select
             className="escala-select"
             style={{ width: '100%' }}
-            value={atividadeOficial(a.cargo) ?? a.cargo}
+            value={atividadeOficial(a.cargo, cargosCoop) ?? a.cargo}
             onChange={(e) => atualizarLinhaAtividade(idx, 'cargo', e.target.value)}
           >
-            <OpcoesAtividades cargoAtual={a.cargo} />
+            <OpcoesAtividades cargoAtual={a.cargo} lista={cargosCoop} cbos={cbosCoop} />
           </select>
         </div>
         <div className="form-field form-field-small" style={{ marginBottom: 0 }}>
@@ -2248,10 +2263,10 @@ const PainelExecutivo: React.FC = () => {
                                               <select
                                                 className="escala-select"
                                                 style={{ width: '100%' }}
-                                                value={atividadeOficial(editandoAtividade.cargo) ?? editandoAtividade.cargo}
+                                                value={atividadeOficial(editandoAtividade.cargo, cargosCoop) ?? editandoAtividade.cargo}
                                                 onChange={(e) => setEditandoAtividade((p) => p ? { ...p, cargo: e.target.value } : p)}
                                               >
-                                                <OpcoesAtividades cargoAtual={editandoAtividade.cargo} />
+                                                <OpcoesAtividades cargoAtual={editandoAtividade.cargo} lista={cargosCoop} cbos={cbosCoop} />
                                               </select>
                                             </div>
                                             <div className="form-field form-field-small" style={{ marginBottom: 0 }}>
@@ -3298,10 +3313,10 @@ const PainelExecutivo: React.FC = () => {
                                           <select
                                                 className="escala-select"
                                                 style={{ width: '100%' }}
-                                                value={atividadeOficial(editandoAtividade.cargo) ?? editandoAtividade.cargo}
+                                                value={atividadeOficial(editandoAtividade.cargo, cargosCoop) ?? editandoAtividade.cargo}
                                                 onChange={(e) => setEditandoAtividade((p) => p ? { ...p, cargo: e.target.value } : p)}
                                               >
-                                                <OpcoesAtividades cargoAtual={editandoAtividade.cargo} />
+                                                <OpcoesAtividades cargoAtual={editandoAtividade.cargo} lista={cargosCoop} cbos={cbosCoop} />
                                               </select>
                                         </div>
                                         <div className="form-field form-field-small" style={{ marginBottom: 0 }}>

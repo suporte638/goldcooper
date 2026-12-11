@@ -1,4 +1,5 @@
 import { pool } from '../config/database.js';
+import { cboDaAtividade } from '../../../shared/src/atividadesCooperativa.js';
 
 // ── Feriados nacionais brasileiros (2025-2026) ─────────────────────────────────
 const FERIADOS = new Set([
@@ -91,6 +92,9 @@ export const CBO_PADRAO = {
 
 export function obterCboPorCargo(cargo) {
   if (!cargo) return null;
+  // Relação de atividades da Goldcooper primeiro (comparação exata, sem acento)
+  const daRelacao = cboDaAtividade(cargo);
+  if (daRelacao) return daRelacao;
   const upper = cargo.toUpperCase().trim();
   if (CBO_PADRAO[upper]) return CBO_PADRAO[upper];
   for (const [k, v] of Object.entries(CBO_PADRAO)) {
@@ -190,6 +194,13 @@ const SQL_NEGOCIO_FECHADO = `EXISTS (
 // Status cadastrados como "Ativo", "Cliente ativo", "Contrato Ativo"...
 const SQL_STATUS_ATIVO = `(LOWER(e.status) LIKE '%ativo%' AND LOWER(e.status) NOT LIKE '%inativo%')`;
 
+// Goldcooper: quem tem acesso completo ao Parâmetro vê todas as empresas cadastradas, em qualquer
+// status (inclusive "Primeiro Contato"). Perfis só de leitura continuam vendo apenas clientes com
+// Negócio Fechado e status Ativo.
+function filtroVisibilidade(somenteAtivos) {
+  return somenteAtivos ? `${SQL_NEGOCIO_FECHADO} AND ${SQL_STATUS_ATIVO}` : '1 = 1';
+}
+
 export async function listarEmpresasParametro({ somenteAtivos = false } = {}) {
   const [linhas] = await pool.query(
     `SELECT e.id, e.nome_empresa, e.cnpj, e.cpf, e.status, e.executivo_nome, e.representante,
@@ -198,8 +209,7 @@ export async function listarEmpresasParametro({ somenteAtivos = false } = {}) {
             SUM(CASE WHEN pu.ativa = 1 THEN 1 ELSE 0 END) AS unidades_ativas
      FROM empresas e
      LEFT JOIN parametro_unidades pu ON pu.empresa_id = e.id
-     WHERE ${SQL_NEGOCIO_FECHADO}
-       ${somenteAtivos ? `AND ${SQL_STATUS_ATIVO}` : ''}
+     WHERE ${filtroVisibilidade(somenteAtivos)}
      GROUP BY e.id
      ORDER BY e.nome_empresa ASC`
   );
@@ -209,8 +219,7 @@ export async function listarEmpresasParametro({ somenteAtivos = false } = {}) {
 export async function empresaVisivelNoParametro(empresaId, { somenteAtivos = false } = {}) {
   const [[linha]] = await pool.query(
     `SELECT e.id FROM empresas e
-     WHERE e.id = ? AND ${SQL_NEGOCIO_FECHADO}
-       ${somenteAtivos ? `AND ${SQL_STATUS_ATIVO}` : ''}`,
+     WHERE e.id = ? AND ${filtroVisibilidade(somenteAtivos)}`,
     [empresaId]
   );
   return Boolean(linha);

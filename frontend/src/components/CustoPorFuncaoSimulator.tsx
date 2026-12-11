@@ -84,7 +84,7 @@ export const CustoPorFuncaoSimulator: React.FC<CustoPorFuncaoSimulatorProps> = (
   // ── Estados do Simulador Custo por Função ───────────────────────────────────
   // Cargos sempre em caixa alta, sem repetição (cadastrados + padrões)
   const opcoesCargo = useMemo(
-    () => Array.from(new Set([...cargosDisponiveis, ...CARGOS_PADRAO].map((c) => c.trim().toUpperCase()).filter(Boolean))),
+    () => Array.from(new Set((cargosDisponiveis.length ? cargosDisponiveis : CARGOS_PADRAO).map((c) => c.trim().toUpperCase()).filter(Boolean))),
     [cargosDisponiveis]
   );
   const [cargoSelecionado, setCargoSelecionado] = useState<string>(() => opcoesCargo[0] ?? '');

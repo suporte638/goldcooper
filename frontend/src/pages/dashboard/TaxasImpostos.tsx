@@ -4,6 +4,7 @@ import { useToast } from '../../components/ToastContext';
 import { usePermissoes } from '../../auth/PermissoesContext';
 import { carregarTaxas, salvarCargos, salvarParametros } from '../../api/taxasApi';
 import { IconPlus, IconTrash } from '../../components/Icons';
+import { NOMES_ATIVIDADES, cboDaAtividade } from '../../data/atividadesCooperativa';
 import { aliquotaEmPercentual } from '../../utils/aliquotas';
 import CustoPorFuncaoSimulator from '../../components/CustoPorFuncaoSimulator';
 import { useAuth } from '../../auth/AuthContext';
@@ -64,6 +65,7 @@ const TaxasImpostos: React.FC = () => {
   const [abaAtiva, setAbaAtiva] = useState<AbaTaxas>('taxas');
   const [params, setParams] = useState<Params>({});
   const [cargos, setCargos] = useState<Record<string, string[]>>({});
+  const [cbosCargos, setCbosCargos] = useState<Record<string, string>>({});
   const [novoCargo, setNovoCargo] = useState('');
   const [carregando, setCarregando] = useState(true);
   const [aliquotas, setAliquotas] = useState<Partial<Record<ChaveAliquota, string>>>({});
@@ -115,24 +117,19 @@ const TaxasImpostos: React.FC = () => {
         setAliquotas(Object.fromEntries(TODOS_CAMPOS.map(({ chave }) => [chave, p[chave] === undefined ? '' : String(p[chave])])));
 
         const c: Record<string, string[]> = {};
+        const cbos: Record<string, string> = {};
         if (data.cargos) {
           for (const [coop, lista] of Object.entries(data.cargos)) {
             c[coop] = Array.isArray(lista) ? lista.map((x) => x.cargo) : [];
+            if (Array.isArray(lista)) lista.forEach((x) => { if (x.cbo) cbos[x.cargo] = x.cbo; });
           }
         }
+        // Sem lista gravada: relação de atividades da Goldcooper (data/atividadesCooperativa.ts)
         if (!c['GOLDCOOPER'] || c['GOLDCOOPER'].length === 0) {
-          c['GOLDCOOPER'] = [
-            'AUXILIAR DE ENFERMAGEM',
-            'TÉCNICO DE ENFERMAGEM',
-            'ENFERMEIRO',
-            'CUIDADOR',
-            'FONOAUDIÓLOGO',
-            'FISIOTERAPEUTA',
-            'PSICÓLOGO',
-            'TERAPEUTA OCUPACIONAL',
-          ];
+          c['GOLDCOOPER'] = [...NOMES_ATIVIDADES];
         }
         setCargos(c);
+        setCbosCargos(cbos);
       }
     } catch (e: any) {
       console.error('Erro ao carregar taxas:', e);
@@ -342,7 +339,8 @@ const TaxasImpostos: React.FC = () => {
             <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
               <input
                 type="text"
-                placeholder="Digite o nome do novo cargo (ex: NUTRICIONISTA)..."
+                placeholder="Digite o nome do novo cargo (ex: COPEIRO)..."
+                list="lista-atividades-goldcooper"
                 value={novoCargo}
                 onChange={(e) => setNovoCargo(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleAdicionarCargo(); }}
@@ -354,6 +352,9 @@ const TaxasImpostos: React.FC = () => {
                   fontSize: 13,
                 }}
               />
+              <datalist id="lista-atividades-goldcooper">
+                {NOMES_ATIVIDADES.filter((n) => !listaCargosAtuais.includes(n)).map((n) => <option key={n} value={n} />)}
+              </datalist>
               <IonButton size="small" color="primary" shape="round" onClick={handleAdicionarCargo}>
                 <IconPlus size={14} style={{ marginRight: 4 }} /> Adicionar Cargo
               </IonButton>
@@ -376,6 +377,11 @@ const TaxasImpostos: React.FC = () => {
               >
                 <span style={{ fontSize: 13, fontWeight: 600, color: '#334155' }}>
                   {idx + 1}. {cargo}
+                  {(cbosCargos[cargo] || cboDaAtividade(cargo)) && (
+                    <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 500, color: '#64748b' }}>
+                      CBO {cbosCargos[cargo] || cboDaAtividade(cargo)}
+                    </span>
+                  )}
                 </span>
                 {podeEditar && (
                   <button

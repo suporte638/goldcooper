@@ -1,5 +1,31 @@
 import { pool } from '../config/database.js';
-import { CBO_PADRAO, obterCboPorCargo } from './parametroRepository.js';
+import { obterCboPorCargo } from './parametroRepository.js';
+import { ATIVIDADES_COOPERATIVA, normalizarNomeCargo } from '../../../shared/src/atividadesCooperativa.js';
+
+// Lista de saúde herdada da ATESA, gravada no banco da Goldcooper pelo seed antigo
+const CARGOS_SEED_ATESA = [
+  'AUXILIAR DE ENFERMAGEM', 'AUXILIAR DE FARMACIA', 'CLINICO GERAL', 'CUIDADOR', 'CUIDADOR DE IDOSOS',
+  'ENFERMEIRO(A)', 'ENFERMEIRO(A) ADMINSTRATIVO', 'ENFERMEIRO VISITADOR', 'FISIOTERAPEUTA', 'FONOAUDIOLOGO',
+  'INSTRUMENTADOR CIRURGICO', 'MAQUEIRO', 'NUTRICIONISTA', 'PSICOLOGO', 'TECNICO DE ENFERMAGEM',
+  'TECNICO NUTRICAO', 'TERAPEUTA OCUPACIONAL', 'AUXILIAR DE METODOS GRAFICOS', 'TECNOLOGO OFTALMICO',
+  'TECNICO DE ENFERMAGEM - NOTURNO',
+].map(normalizarNomeCargo);
+
+/**
+ * Cargos & Funções da GOLDCOOPER = relação de atividades da cooperativa (ocupação + CBO).
+ * Preenche quando a lista está vazia ou ainda é exatamente o seed de saúde da ATESA;
+ * uma lista já editada em Taxas e Impostos não é tocada.
+ */
+async function garantirCargosGoldcooper() {
+  const [atuais] = await pool.query(`SELECT cargo FROM cargos_referencia WHERE cooperativa = 'GOLDCOOPER'`);
+  const aindaSeedAtesa = atuais.length > 0 && atuais.every((r) => CARGOS_SEED_ATESA.includes(normalizarNomeCargo(r.cargo)));
+  if (atuais.length > 0 && !aindaSeedAtesa) return;
+  await substituirCargosDaCooperativa(
+    'GOLDCOOPER',
+    ATIVIDADES_COOPERATIVA.map((a) => ({ cargo: a.ocupacao, cbo: a.cbo })),
+    { semGarantir: true }
+  );
+}
 
 let inicializado = false;
 
@@ -111,33 +137,7 @@ export async function garantirTabelasTaxas() {
       `);
     }
 
-    const [[{ totalCargos }]] = await pool.query(`SELECT COUNT(*) as totalCargos FROM cargos_referencia`);
-    if (totalCargos === 0) {
-      await pool.query(`
-        INSERT INTO cargos_referencia (cooperativa, cargo, cbo, ordem) VALUES
-        ('GOLDCOOPER', 'AUXILIAR DE ENFERMAGEM', '3222-30', 1),
-        ('GOLDCOOPER', 'AUXILIAR DE FARMACIA', '5211-30', 2),
-        ('GOLDCOOPER', 'CLINICO GERAL', '2251-25', 3),
-        ('GOLDCOOPER', 'CUIDADOR', '5162-10', 4),
-        ('GOLDCOOPER', 'CUIDADOR DE IDOSOS', '5162-10', 5),
-        ('GOLDCOOPER', 'ENFERMEIRO(A)', '2235-05', 6),
-        ('GOLDCOOPER', 'ENFERMEIRO(A) ADMINSTRATIVO', '2235-05', 7),
-        ('GOLDCOOPER', 'ENFERMEIRO VISITADOR', '2235-05', 8),
-        ('GOLDCOOPER', 'FISIOTERAPEUTA', '2236-05', 9),
-        ('GOLDCOOPER', 'FONOAUDIOLOGO', '2238-10', 10),
-        ('GOLDCOOPER', 'INSTRUMENTADOR CIRURGICO', '3222-25', 11),
-        ('GOLDCOOPER', 'MAQUEIRO', '5152-25', 12),
-        ('GOLDCOOPER', 'NUTRICIONISTA', '2237-10', 13),
-        ('GOLDCOOPER', 'PSICOLOGO', '2515-10', 14),
-        ('GOLDCOOPER', 'TECNICO DE ENFERMAGEM', '3222-05', 15),
-        ('GOLDCOOPER', 'TECNICO NUTRICAO', '3252-10', 16),
-        ('GOLDCOOPER', 'TERAPEUTA OCUPACIONAL', '2239-05', 17),
-        ('GOLDCOOPER', 'AUXILIAR DE METODOS GRAFICOS', '3241-15', 18),
-        ('GOLDCOOPER', 'TECNOLOGO OFTALMICO', '3223-05', 19),
-        ('GOLDCOOPER', 'TECNICO DE ENFERMAGEM - NOTURNO', '3222-05', 20)
-        ON DUPLICATE KEY UPDATE cbo = VALUES(cbo), ordem = VALUES(ordem)
-      `);
-    }
+    await garantirCargosGoldcooper();
 
     inicializado = true;
   } catch (e) {
@@ -208,8 +208,8 @@ export async function listarTodasCargos() {
   return mapa;
 }
 
-export async function substituirCargosDaCooperativa(cooperativa, cargos) {
-  await garantirTabelasTaxas();
+export async function substituirCargosDaCooperativa(cooperativa, cargos, { semGarantir = false } = {}) {
+  if (!semGarantir) await garantirTabelasTaxas();
   // cargos: (string | { cargo: string; cbo?: string })[]
   const conexao = await pool.getConnection();
   try {

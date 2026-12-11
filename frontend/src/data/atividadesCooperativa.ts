@@ -50,6 +50,11 @@ export const GRUPOS_ATIVIDADES = ['Administrativo', 'Limpeza e Conservação', '
 
 export const NOMES_ATIVIDADES = ATIVIDADES_COOPERATIVA.map((a) => a.ocupacao);
 
+export const normalizarNomeCargo = (t: string) =>
+  String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+
+/** CBO de uma atividade da relação (sem diferenciar acento e maiúsculas). */
 export function cboDaAtividade(ocupacao: string): string | undefined {
-  return ATIVIDADES_COOPERATIVA.find((a) => a.ocupacao === ocupacao)?.cbo;
+  const alvo = normalizarNomeCargo(ocupacao);
+  return ATIVIDADES_COOPERATIVA.find((a) => normalizarNomeCargo(a.ocupacao) === alvo)?.cbo;
 }
