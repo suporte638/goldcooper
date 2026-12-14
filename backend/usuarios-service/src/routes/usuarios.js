@@ -26,6 +26,7 @@ const TIPOS_VALIDOS = [
   'financeiro',
   'suporte',
   // 'escalista' — a Goldcooper não utiliza o tipo Escalista
+  'juridico',
 ];
 
 const router = Router();

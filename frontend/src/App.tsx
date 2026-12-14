@@ -111,6 +111,9 @@ const App: React.FC = () => (
           <Route exact path="/dashboard/relatorios-financeiros">
             <DashboardLayout />
           </Route>
+          <Route exact path="/dashboard/juridico">
+            <DashboardLayout />
+          </Route>
           <Route exact path="/">
             <Redirect to="/login" />
           </Route>
