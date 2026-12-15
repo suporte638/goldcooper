@@ -1348,7 +1348,7 @@ const AgendaSupervisao: React.FC = () => {
 
               {ocupadosExternos.length > 0 && (
                 <div style={{ background: '#fef7e0', color: '#8a5300', padding: '10px 12px', fontSize: 12.5, borderRadius: 6, border: '1px solid #feefc3', margin: '4px 0 12px' }}>
-                  <strong>Você já está ocupado neste dia em outra cooperativa do grupo:</strong>{' '}
+                  <strong>Você já está ocupado neste dia em outro horário:</strong>{' '}
                   {ocupadosExternos.map((o) => {
                     const ini = String(o.inicio).slice(11, 16);
                     const [h, m] = ini.split(':').map(Number);
