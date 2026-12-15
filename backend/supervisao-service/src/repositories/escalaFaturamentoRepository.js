@@ -8,6 +8,7 @@ import { calcularHorasDosApontamentos } from './supervisaoRepository.js';
 import { exigirCompetenciaAberta } from './periodoFechado.js';
 import { exigirEdicaoLiberada } from './fechamentoRepository.js';
 import { apurarAlocacoes, TIPOS_INCONSISTENCIA } from './apuracaoFaturamento.js';
+import { listarHorariosCooperados } from './horarioCooperadoRepository.js';
 import { obterRegrasApuracao } from './regrasApuracaoRepository.js';
 import { dataLocalISO } from '../../../shared/src/datas.js';
 
@@ -1425,9 +1426,10 @@ export async function gerarPlanilhaFaturamento({ empresaId, competencia }) {
 
   // Regra de apuração do próprio cliente (ou o padrão do sistema, se ele não tiver uma)
   const regras = await obterRegrasApuracao(emp);
+  const horariosCooperado = await listarHorariosCooperados(candIds);
   const resumos = apurarAlocacoes({
     alocacoes, todasAlocacoes, apontamentos, escalas, complementos,
-    periodo: per, hoje: dataLocalISO(), empresaId: emp, regras,
+    periodo: per, hoje: dataLocalISO(), empresaId: emp, regras, horariosCooperado,
   });
 
   const primeiraAlocacao = new Map();

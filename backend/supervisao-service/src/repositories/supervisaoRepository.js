@@ -8,6 +8,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { enviarEmail } from '../../../shared/src/email.js';
 import { revogarTokensCooperado } from '../../../shared/src/tokensCooperado.js';
+import { obterHorarioCooperado } from './horarioCooperadoRepository.js';
 
 // ── Inicialização de Estruturas no Banco de Dados ───────────────────────────
 export async function inicializarTabelasSupervisao() {
@@ -612,6 +613,8 @@ export async function obterDetalhesCooperadoMonitoramento(candidatoId, { dataIni
     complementos,
     historicoOperacao,
     logsAuditoria,
+    // Horário próprio do cooperado (null = segue o horário da vaga / escala)
+    horarioConfigurado: await obterHorarioCooperado(candidatoId).catch(() => null),
   };
 }
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { IonButton, IonModal } from '@ionic/react';
+import './Parametro.css';
 import {
   EmpresaResumoParametro,
   EmpresaDetalheParametro,
@@ -1472,135 +1473,77 @@ ${rodape(pi + 2)}
             return (
               <>
                 {/* ── Cabeçalho do cliente ── */}
-                <div style={{ background: '#fff', border: '1px solid #e0e0e0', borderRadius: 14, boxShadow: '0 2px 10px rgba(0,0,0,0.06)', padding: '24px 28px', marginBottom: 24 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <h2 style={{ margin: '0 0 10px', fontSize: 20, color: '#1a1a1a' }}>{empresaSel.nome_empresa}</h2>
-                      {/* Linha 1: CNPJ/CPF + Executivo */}
-                      <div style={{ fontSize: 13, color: '#555', display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 6, alignItems: 'center' }}>
-                        {empresaSel.cnpj && <span>CNPJ: {formatarCNPJ(empresaSel.cnpj)}</span>}
-                        {empresaSel.cpf && <span>CPF: {formatarCPF(empresaSel.cpf)}</span>}
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#f8fafc', padding: '3px 10px', borderRadius: 16, border: '1px solid #cbd5e1' }}>
-                          <span style={{ fontWeight: 600, color: '#334155' }}>Executivo:</span>
-                          <span style={{ color: empresaSel.executivo_nome ? '#15803d' : '#64748b', fontWeight: 700 }}>
-                            {empresaSel.executivo_nome || 'Não definido'}
-                          </span>
-                          {!somenteLeitura && <button
-                            type="button"
-                            onClick={abrirModalExecutivo}
-                            title="Editar exclusivamente o Executivo de Contas"
-                            style={{
-                              background: '#b98500',
-                              color: '#ffffff',
-                              border: 'none',
-                              borderRadius: 12,
-                              padding: '2px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <IconEdit size={11} />
-                            Editar
-                          </button>}
-                        </div>
-                      </div>
-                      {/* Linha 2: Região + Representante */}
-                      <div style={{ fontSize: 13, color: '#555', display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 6, alignItems: 'center' }}>
-                        {empresaSel.regiao_nome && <span>Região: {empresaSel.regiao_nome}</span>}
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#f8fafc', padding: '3px 10px', borderRadius: 16, border: '1px solid #cbd5e1' }}>
-                          <span style={{ fontWeight: 600, color: '#334155' }}>Representante:</span>
-                          <span style={{ color: empresaSel.representante ? '#15803d' : '#64748b', fontWeight: 700 }}>
-                            {empresaSel.representante || 'Não informado'}
-                          </span>
-                          {!somenteLeitura && <button
-                            type="button"
-                            onClick={abrirModalRepresentante}
-                            title="Editar exclusivamente o Representante da Empresa"
-                            style={{
-                              background: '#b98500',
-                              color: '#ffffff',
-                              border: 'none',
-                              borderRadius: 12,
-                              padding: '2px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <IconEdit size={11} />
-                            Editar
-                          </button>}
-                        </div>
-                      </div>
-                      {/* Linha 2b: Supervisor responsável (pós-venda) */}
-                      <div style={{ fontSize: 13, color: '#555', display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 6, alignItems: 'center' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#f8fafc', padding: '3px 10px', borderRadius: 16, border: '1px solid #cbd5e1' }}>
-                          <span style={{ fontWeight: 600, color: '#334155' }}>Supervisor (pós-venda):</span>
-                          <span style={{ color: empresaSel.supervisor ? '#15803d' : '#b45309', fontWeight: 700 }}>
-                            {empresaSel.supervisor || 'Não definido'}
-                          </span>
-                          {!somenteLeitura && <button
-                            type="button"
-                            onClick={abrirModalSupervisor}
-                            title="Definir o supervisor responsável pelo pós-venda deste cliente"
-                            style={{
-                              background: '#b98500',
-                              color: '#ffffff',
-                              border: 'none',
-                              borderRadius: 12,
-                              padding: '2px 8px',
-                              fontSize: 11,
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                            }}
-                          >
-                            <IconEdit size={11} />
-                            Editar
-                          </button>}
-                        </div>
-                      </div>
-                      {/* Linha 3: Email + Telefone */}
-                      {(empresaSel.email_empresa || empresaSel.whatsapp || empresaSel.telefone_empresa) && (
-                        <div style={{ fontSize: 13, color: '#555', display: 'flex', gap: 20, flexWrap: 'wrap' }}>
-                          {empresaSel.email_empresa && <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><IconMail size={12} />{empresaSel.email_empresa}</span>}
-                          {empresaSel.whatsapp && <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><IconPhone size={12} />{formatarTelefone(empresaSel.whatsapp)}</span>}
-                          {empresaSel.telefone_empresa && <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><IconPhone size={12} />{formatarTelefone(empresaSel.telefone_empresa)}</span>}
-                        </div>
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 6, flexShrink: 0, minWidth: 108 }}>
-                      <span style={{ fontSize: 13, padding: '5px 14px', borderRadius: 20, background: cor.bg, color: cor.color, fontWeight: 700, border: `1px solid ${cor.color}33`, textAlign: 'center', display: 'block' }}>
-                        {empresaSel.status}
-                      </span>
-                      {!somenteLeitura && permissoes['empresas.inativar'] !== false && ['Ativo', 'Inativo', 'Suspenso'].filter((s) => s !== empresaSel.status).map((s) => (
-                        <button key={s} className="btn-secundario" style={{ fontSize: 12, padding: '5px 12px', width: '100%', textAlign: 'center' }}
-                          onClick={() => { setNovoStatus(s); setErroModal(''); setShowConfirmaStatus(true); }}>
-                          {s}
-                        </button>
-                      ))}
-                      {!somenteLeitura && (
-                        <button className="btn-secundario" style={{ fontSize: 12, padding: '5px 12px', width: '100%', textAlign: 'center' }} onClick={abrirLog}>Ver log</button>
-                      )}
-                      {podeGerarPdf && (
-                        <>
-                          {temPermissao('parametro.exportar') && (
-                            <button className="btn-secundario" style={{ fontSize: 12, padding: '5px 12px', width: '100%', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }} onClick={exportarCSV} title="Exportar vagas em CSV (abre no Excel)"><IconDownload size={13} />Exportar</button>
-                          )}
-                          <button className="btn-secundario" style={{ fontSize: 12, padding: '5px 12px', width: '100%', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }} onClick={() => gerarPdfInstitucional()} title="Gerar PDF Consolidado de todas as unidades"><IconFile size={13} />PDF Consolidado</button>
-                        </>
-                      )}
-                    </div>
+                <div className="param-empresa-card">
+                  <div className="param-empresa-topo">
+                    <h2 className="param-empresa-nome">{empresaSel.nome_empresa}</h2>
+                    <span className="param-status-badge" style={{ background: cor.bg, color: cor.color, border: `1px solid ${cor.color}33` }}>
+                      {empresaSel.status}
+                    </span>
                   </div>
+
+                  {/* Identificação + contatos */}
+                  <div className="param-empresa-ident">
+                    {empresaSel.cnpj && <span>CNPJ: {formatarCNPJ(empresaSel.cnpj)}</span>}
+                    {empresaSel.cpf && <span>CPF: {formatarCPF(empresaSel.cpf)}</span>}
+                    {empresaSel.regiao_nome && <span>Região: {empresaSel.regiao_nome}</span>}
+                    {empresaSel.email_empresa && <span><IconMail size={12} />{empresaSel.email_empresa}</span>}
+                    {empresaSel.whatsapp && <span><IconPhone size={12} />{formatarTelefone(empresaSel.whatsapp)}</span>}
+                    {empresaSel.telefone_empresa && <span><IconPhone size={12} />{formatarTelefone(empresaSel.telefone_empresa)}</span>}
+                  </div>
+
+                  {/* Responsáveis: blocos do mesmo tamanho, alinhados em grade */}
+                  <div className="param-responsaveis">
+                    {[
+                      { rotulo: 'Executivo de Contas', valor: empresaSel.executivo_nome, vazio: 'Não definido', corVazio: '#64748b', abrir: abrirModalExecutivo, titulo: 'Editar exclusivamente o Executivo de Contas' },
+                      { rotulo: 'Representante', valor: empresaSel.representante, vazio: 'Não informado', corVazio: '#64748b', abrir: abrirModalRepresentante, titulo: 'Editar exclusivamente o Representante da Empresa' },
+                      { rotulo: 'Supervisor (pós-venda)', valor: empresaSel.supervisor, vazio: 'Não definido', corVazio: '#b45309', abrir: abrirModalSupervisor, titulo: 'Definir o supervisor responsável pelo pós-venda deste cliente' },
+                    ].map((r) => (
+                      <div key={r.rotulo} className="param-responsavel">
+                        <div className="param-responsavel-info">
+                          <div className="param-responsavel-rotulo">{r.rotulo}</div>
+                          <div className="param-responsavel-valor" style={{ color: r.valor ? '#15803d' : r.corVazio }} title={r.valor || r.vazio}>
+                            {r.valor || r.vazio}
+                          </div>
+                        </div>
+                        {!somenteLeitura && (
+                          <button type="button" className="param-btn-editar" onClick={r.abrir} title={r.titulo}>
+                            <IconEdit size={11} />
+                            Editar
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Ações: status à esquerda, log/exportações à direita */}
+                  {(!somenteLeitura || podeGerarPdf) && (
+                    <div className="param-empresa-acoes">
+                      <div className="param-grupo-acoes">
+                        {!somenteLeitura && permissoes['empresas.inativar'] !== false && (
+                          <>
+                            <span className="param-grupo-rotulo">Alterar status:</span>
+                            {['Ativo', 'Inativo', 'Suspenso'].filter((s) => s !== empresaSel.status).map((s) => (
+                              <button key={s} type="button" className="param-btn"
+                                onClick={() => { setNovoStatus(s); setErroModal(''); setShowConfirmaStatus(true); }}>
+                                {s}
+                              </button>
+                            ))}
+                          </>
+                        )}
+                      </div>
+                      <div className="param-grupo-acoes">
+                        {!somenteLeitura && (
+                          <button type="button" className="param-btn" onClick={abrirLog}>Ver log</button>
+                        )}
+                        {podeGerarPdf && temPermissao('parametro.exportar') && (
+                          <button type="button" className="param-btn" onClick={exportarCSV} title="Exportar vagas em CSV (abre no Excel)"><IconDownload size={13} />Exportar</button>
+                        )}
+                        {podeGerarPdf && (
+                          <button type="button" className="param-btn" onClick={() => gerarPdfInstitucional()} title="Gerar PDF Consolidado de todas as unidades"><IconFile size={13} />PDF Consolidado</button>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* ── Erro inline (ativa/inativa) ── */}
@@ -1612,12 +1555,10 @@ ${rodape(pi + 2)}
                 )}
 
                 {/* ── Fichas ── */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                  <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#8a6300', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    Fichas de Serviço ({empresaSel.unidades.length})
-                  </h3>
+                <div className="param-secao-titulo">
+                  <h3>Fichas de Serviço ({empresaSel.unidades.length})</h3>
                   {temPermissao('parametro.unidades') && (
-                    <IonButton size="small" shape="round" color="secondary" onClick={abrirNovaUnidade}>+ Nova Ficha</IonButton>
+                    <button type="button" className="param-btn param-btn-primario" onClick={abrirNovaUnidade}>+ Nova Ficha</button>
                   )}
                 </div>
 
@@ -1639,7 +1580,7 @@ ${rodape(pi + 2)}
                     }}>
                       {/* Header da ficha */}
                       <div
-                        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 18px', cursor: 'pointer', borderBottom: expandida ? '1px solid #eee' : 'none' }}
+                        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '14px 18px', cursor: 'pointer', borderBottom: expandida ? '1px solid #eee' : 'none' }}
                         onClick={() => setUnidadesExpandidas((prev) => {
                           const next = new Set(prev);
                           if (next.has(unidade.id)) next.delete(unidade.id); else next.add(unidade.id);
@@ -1651,17 +1592,17 @@ ${rodape(pi + 2)}
                             <span style={{ fontSize: 15, fontWeight: 700, color: '#222' }}>{unidade.nome_unidade}</span>
                             {!unidade.ativa && <span style={{ fontSize: 10, background: '#ffebee', color: '#c62828', padding: '1px 7px', borderRadius: 10, fontWeight: 600 }}>INATIVA</span>}
                           </div>
-                          <div style={{ fontSize: 12, color: '#666', marginTop: 3, display: 'flex', gap: 12 }}>
+                          <div style={{ fontSize: 12, color: '#666', marginTop: 3, display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
                             {unidade.endereco && <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><IconMapPin size={11} />{unidade.endereco}</span>}
                             {unidade.contato_responsavel && <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><IconUser size={11} />{unidade.contato_responsavel}</span>}
                             <span style={{ color: '#8a6300', fontWeight: 600 }}>{totalVagas} cooperado{totalVagas !== 1 ? 's' : ''} ativos</span>
                           </div>
                         </div>
-                        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }} onClick={(ev) => ev.stopPropagation()}>
+                        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }} onClick={(ev) => ev.stopPropagation()}>
                           {podeGerarPdf && (
                             <button
-                              className="btn-secundario"
-                              style={{ fontSize: 11, padding: '3px 10px', display: 'flex', alignItems: 'center', gap: 4 }}
+                              type="button"
+                              className="param-btn param-btn-sm"
                               onClick={() => gerarPdfInstitucional(unidade)}
                               title={`Gerar PDF Individual da ficha ${unidade.nome_unidade}`}
                             >
@@ -1671,8 +1612,8 @@ ${rodape(pi + 2)}
                           )}
                           {temPermissao('parametro.unidades') && (
                             <>
-                              <button className="btn-secundario" style={{ fontSize: 11, padding: '3px 10px' }} onClick={() => abrirEditarUnidade(unidade)}>Editar</button>
-                              <button className="btn-secundario" style={{ fontSize: 11, padding: '3px 10px', color: unidade.ativa ? '#c62828' : '#2e7d32' }}
+                              <button type="button" className="param-btn param-btn-sm" onClick={() => abrirEditarUnidade(unidade)}>Editar</button>
+                              <button type="button" className={`param-btn param-btn-sm ${unidade.ativa ? 'param-btn-perigo' : 'param-btn-sucesso'}`}
                                 onClick={() => handleAlternarUnidade(unidade)}>
                                 {unidade.ativa ? 'Inativar' : 'Ativar'}
                               </button>
@@ -1694,9 +1635,9 @@ ${rodape(pi + 2)}
                               Vagas ({unidade.vagas.length})
                             </span>
                             {temPermissao('parametro.vagas') && (
-                              <IonButton size="small" shape="round" fill="outline" color="secondary" onClick={() => abrirNovaVaga(unidade.id)}>
+                              <button type="button" className="param-btn param-btn-sm" onClick={() => abrirNovaVaga(unidade.id)}>
                                 + Vaga
-                              </IonButton>
+                              </button>
                             )}
                           </div>
 
@@ -1741,24 +1682,18 @@ ${rodape(pi + 2)}
                                         </span>
                                       </td>
                                       <td style={{ padding: '6px 10px', whiteSpace: 'nowrap' }}>
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                                          <div style={{ display: 'flex', gap: 3 }}>
-                                            {temPermissao('parametro.vagas') && (
-                                              <button title="Incremento" style={{ padding: '3px 8px', background: '#e3f2fd', border: 'none', borderRadius: 4, cursor: 'pointer', color: '#1565c0', display: 'flex', alignItems: 'center', gap: 3, fontSize: 11 }}
-                                                onClick={() => abrirIncremento(vaga)}><IconSettings size={12} />Vagas</button>
-                                            )}
+                                        {temPermissao('parametro.vagas') && (
+                                          <div className="param-vaga-acoes">
+                                            <button type="button" title="Incremento de vagas" style={{ background: '#e3f2fd', color: '#1565c0' }}
+                                              onClick={() => abrirIncremento(vaga)}><IconSettings size={12} />Vagas</button>
+                                            <button type="button" title="Editar" style={{ background: '#f5f5f5', color: '#333' }}
+                                              onClick={() => abrirEditarVaga(vaga)}><IconEdit size={12} />Editar</button>
+                                            <button type="button" title={vaga.ativa ? 'Inativar' : 'Ativar'} style={{ background: vaga.ativa ? '#ffebee' : '#e8f5e9', color: vaga.ativa ? '#c62828' : '#2e7d32' }}
+                                              onClick={() => handleAlternarVaga(vaga)}>
+                                              {vaga.ativa ? '⏸ Inativar' : '▶ Ativar'}
+                                            </button>
                                           </div>
-                                          {temPermissao('parametro.vagas') && (
-                                            <div style={{ display: 'flex', gap: 3 }}>
-                                              <button title="Editar" style={{ padding: '3px 8px', background: '#f5f5f5', border: 'none', borderRadius: 4, cursor: 'pointer', color: '#333', display: 'flex', alignItems: 'center', gap: 3, fontSize: 11 }}
-                                                onClick={() => abrirEditarVaga(vaga)}><IconEdit size={12} />Editar</button>
-                                              <button title={vaga.ativa ? 'Inativar' : 'Ativar'} style={{ padding: '3px 8px', background: vaga.ativa ? '#ffebee' : '#e8f5e9', border: 'none', borderRadius: 4, cursor: 'pointer', color: vaga.ativa ? '#c62828' : '#2e7d32', display: 'flex', alignItems: 'center', gap: 3, fontSize: 11 }}
-                                                onClick={() => handleAlternarVaga(vaga)}>
-                                                {vaga.ativa ? '⏸ Inativar' : '▶ Ativar'}
-                                              </button>
-                                            </div>
-                                          )}
-                                        </div>
+                                        )}
                                       </td>
                                     </tr>
                                   ))}

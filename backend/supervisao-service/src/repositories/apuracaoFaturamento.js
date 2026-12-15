@@ -71,8 +71,9 @@ function novoResumo() {
  * @param {{inicio:string, fim:string}} p.periodo
  * @param {string} p.hoje               data local (plantões futuros não viram falta)
  * @param {number} p.empresaId
+ * @param {Map<number, object>} [p.horariosCooperado] horário próprio por cooperado (Monitoramento → Configurar Horário)
  */
-export function apurarAlocacoes({ alocacoes, todasAlocacoes, apontamentos, escalas, complementos, periodo, hoje, empresaId, regras = REGRAS_PADRAO }) {
+export function apurarAlocacoes({ alocacoes, todasAlocacoes, apontamentos, escalas, complementos, periodo, hoje, empresaId, regras = REGRAS_PADRAO, horariosCooperado = new Map() }) {
   const reg = { ...REGRAS_PADRAO, ...regras };
   const doCliente = new Map(alocacoes.map((a) => [Number(a.id), a]));
   const porCand = new Map();
@@ -194,7 +195,7 @@ export function apurarAlocacoes({ alocacoes, todasAlocacoes, apontamentos, escal
 
     for (const j of jors) {
       const esc = casadas.get(j) ?? null;
-      const ap = apurarJornada(j, vaga, esc, reg);
+      const ap = apurarJornada(j, vaga, esc, reg, horariosCooperado.get(Number(a.candidato_id)) ?? null);
       r.jornadas++;
       r.minutos_apontados += ap.trabalhado;
       r.minutos_trabalhados += ap.trabalhado;

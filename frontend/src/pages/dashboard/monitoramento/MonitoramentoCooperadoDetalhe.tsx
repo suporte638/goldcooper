@@ -14,6 +14,7 @@ import ModalEdicaoApontamento from './ModalEdicaoApontamento';
 import { agruparJornadas } from './jornadaApontamentos';
 import ModalObservacaoApontamento from './ModalObservacaoApontamento';
 import ModalLancamentoComplemento from './ModalLancamentoComplemento';
+import ModalConfigurarHorario from './ModalConfigurarHorario';
 import ModalAlteracaoOperacao from './ModalAlteracaoOperacao';
 import ModalSubstituicaoCooperado from './ModalSubstituicaoCooperado';
 import HistoricoSubstituicoes from './HistoricoSubstituicoes';
@@ -70,6 +71,7 @@ export const MonitoramentoCooperadoDetalhe: React.FC<Props> = ({ candidatoId, on
     'hora_adicional' | 'hora_extra' | 'adicional_noturno' | 'desconto' | 'bonificacao'
   >('hora_adicional');
   const [modalAlteracaoOperacaoAberto, setModalAlteracaoOperacaoAberto] = useState(false);
+  const [modalHorarioAberto, setModalHorarioAberto] = useState(false);
   const [modalSubstituicaoAberto, setModalSubstituicaoAberto] = useState(false);
   const [modalResetSenhaAberto, setModalResetSenhaAberto] = useState(false);
 
@@ -135,7 +137,14 @@ export const MonitoramentoCooperadoDetalhe: React.FC<Props> = ({ candidatoId, on
     );
   }
 
-  const { cooperado, resumo, apontamentos, complementos = [], historicoOperacao = [], logsAuditoria = [] } = detalhes;
+  const { cooperado, resumo, apontamentos, complementos = [], historicoOperacao = [], logsAuditoria = [], horarioConfigurado = null } = detalhes;
+  const NOMES_DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const horarioTexto = horarioConfigurado
+    ? `${horarioConfigurado.horaInicio} às ${horarioConfigurado.horaFim} · ${[1, 2, 3, 4, 5, 6, 0]
+        .filter((d) => horarioConfigurado.diasSemana.includes(d))
+        .map((d) => NOMES_DIAS[d])
+        .join(', ')} · desde ${horarioConfigurado.vigenciaInicio.split('-').reverse().join('/')}`
+    : null;
   // O modal de edição mostra a jornada inteira do apontamento escolhido
   const jornadaParaEditar = apontamentoParaEditar
     ? agruparJornadas(apontamentos).find((j) => j.batidas.some((b) => b.id === apontamentoParaEditar.id)) ?? null
@@ -615,9 +624,13 @@ export const MonitoramentoCooperadoDetalhe: React.FC<Props> = ({ candidatoId, on
               <p style={{ margin: '4px 0 0 0', fontSize: 13, color: '#64748b' }}>
                 Horas excedentes, adicional noturno e descontos lançados pela Supervisão.
               </p>
+              <p style={{ margin: '6px 0 0 0', fontSize: 12, color: horarioTexto ? '#15803d' : '#94a3b8' }}>
+                <strong>Horário do cooperado:</strong>{' '}
+                {horarioTexto ?? 'não configurado (segue a escala / horário da vaga)'}
+              </p>
             </div>
             {podeEditar && (
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 <button
                   type="button"
                   className="btn-action-view"
@@ -639,6 +652,19 @@ export const MonitoramentoCooperadoDetalhe: React.FC<Props> = ({ candidatoId, on
                   onClick={() => abrirLancamento('desconto')}
                 >
                   - Desconto de Horas
+                </button>
+                <button
+                  type="button"
+                  className="btn-action-view"
+                  style={{ color: '#8a6300', borderColor: '#e6c766', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  onClick={() => setModalHorarioAberto(true)}
+                  title="Definir entrada, saída e dias de trabalho deste cooperado"
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                  Configurar Horário
                 </button>
               </div>
             )}
@@ -1008,6 +1034,17 @@ export const MonitoramentoCooperadoDetalhe: React.FC<Props> = ({ candidatoId, on
           alocacaoId={cooperado.alocacao?.id}
           tipoPredefinido={tipoComplementoPredefinido}
           onClose={() => setModalComplementoAberto(false)}
+          onSuccess={carregarDados}
+        />
+      )}
+
+      {modalHorarioAberto && (
+        <ModalConfigurarHorario
+          candidatoId={cooperado.id}
+          candidatoNome={cooperado.nome}
+          horarioAtual={horarioConfigurado}
+          escalaVaga={cooperado.alocacao?.vagaEscala}
+          onClose={() => setModalHorarioAberto(false)}
           onSuccess={carregarDados}
         />
       )}

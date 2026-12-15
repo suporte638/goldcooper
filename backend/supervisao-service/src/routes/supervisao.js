@@ -3,6 +3,7 @@ import { vincularResponsaveisDaEmpresa } from '../repositories/comissoesReposito
 import { obterTipo, obterUsuarioAutenticado } from '../../../shared/src/auth.js';
 import { podeAcessarItemMonitoramento, exigirAcesso } from './acesso.js';
 import financeiroRoutes from './financeiro.js';
+import { obterHorarioCooperado, salvarHorarioCooperado, removerHorarioCooperado } from '../repositories/horarioCooperadoRepository.js';
 import {
   listarFechamentos,
   historicoFechamento,
@@ -409,6 +410,38 @@ router.delete(['/complementos/:id', '/supervisao/complementos/:id', '/monitorame
   } catch (err) {
     console.error('Erro ao excluir complemento:', err);
     res.status(err.status || 500).json({ erro: err.message || 'Erro ao excluir complemento.' });
+  }
+});
+
+// ── 8b. Horário próprio do cooperado (aba Horas & Complementos → Configurar Horário) ──
+const ROTAS_HORARIO = ['/cooperados/:id/horario', '/supervisao/cooperados/:id/horario', '/monitoramento/cooperados/:id/horario'];
+const ipDe = (req) => req.headers['x-forwarded-for'] || req.socket.remoteAddress || null;
+
+router.get(ROTAS_HORARIO, exigirMonLeitura, async (req, res) => {
+  try {
+    res.json({ horario: await obterHorarioCooperado(Number(req.params.id)) });
+  } catch (err) {
+    console.error('Erro ao obter horário do cooperado:', err);
+    res.status(err.status || 500).json({ erro: err.message || 'Erro ao obter o horário do cooperado.' });
+  }
+});
+
+router.put(ROTAS_HORARIO, exigirMonEditar, async (req, res) => {
+  try {
+    const horario = await salvarHorarioCooperado(Number(req.params.id), req.body ?? {}, extrairUsuario(req), ipDe(req));
+    res.json({ horario });
+  } catch (err) {
+    if (!err.status) console.error('Erro ao salvar horário do cooperado:', err);
+    res.status(err.status || 500).json({ erro: err.message || 'Erro ao salvar o horário do cooperado.' });
+  }
+});
+
+router.delete(ROTAS_HORARIO, exigirMonEditar, async (req, res) => {
+  try {
+    res.json(await removerHorarioCooperado(Number(req.params.id), req.body?.motivo, extrairUsuario(req), ipDe(req)));
+  } catch (err) {
+    if (!err.status) console.error('Erro ao remover horário do cooperado:', err);
+    res.status(err.status || 500).json({ erro: err.message || 'Erro ao remover o horário do cooperado.' });
   }
 });
 

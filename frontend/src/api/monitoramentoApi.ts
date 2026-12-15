@@ -198,6 +198,29 @@ export interface DetalhesCooperadoMonitoramento {
   complementos: HoraComplementar[];
   historicoOperacao: HistoricoOperacao[];
   logsAuditoria: LogAuditoria[];
+  /** Horário próprio do cooperado (null = segue escala / horário da vaga) */
+  horarioConfigurado?: HorarioCooperado | null;
+}
+
+/** Horário próprio do cooperado (aba Horas & Complementos → Configurar Horário). */
+export interface HorarioCooperado {
+  horaInicio: string;
+  horaFim: string;
+  /** 0 = Domingo … 6 = Sábado */
+  diasSemana: number[];
+  vigenciaInicio: string;
+  observacao?: string | null;
+  atualizadoPorNome?: string | null;
+  atualizadoEm?: string | null;
+}
+
+export interface DadosHorarioCooperado {
+  horaInicio: string;
+  horaFim: string;
+  diasSemana: number[];
+  vigenciaInicio: string;
+  observacao?: string;
+  motivo: string;
 }
 
 export interface RelatorioPorVagaItem {
@@ -385,6 +408,14 @@ export function criarComplementoCooperado(candidatoId: number, dados: DadosLanca
 
 export function excluirComplemento(id: number, motivo: string): Promise<{ ok: boolean; id: number }> {
   return apiDelete<{ ok: boolean; id: number }>(`/supervisao/complementos/${id}`);
+}
+
+export function salvarHorarioCooperado(candidatoId: number, dados: DadosHorarioCooperado): Promise<{ horario: HorarioCooperado }> {
+  return apiPut<{ horario: HorarioCooperado }>(`/supervisao/cooperados/${candidatoId}/horario`, dados);
+}
+
+export function removerHorarioCooperado(candidatoId: number, motivo: string): Promise<{ ok: boolean }> {
+  return apiDelete<{ ok: boolean }>(`/supervisao/cooperados/${candidatoId}/horario`, { motivo });
 }
 
 export function listarVagasDisponiveis(): Promise<VagaDisponivel[]> {

@@ -76,6 +76,27 @@ export function lerHorarioVaga(texto) {
   return { inicio: ini, duracao: fim - ini };
 }
 
+/**
+ * Horário próprio do cooperado (Monitoramento → Configurar Horário) aplicado a uma data.
+ * @param {{horaInicio:string, horaFim:string, diasSemana:number[], vigenciaInicio:string}|null} horario
+ * @param {string} data AAAA-MM-DD
+ * @returns {{inicio:number, duracao:number}|'folga'|null}
+ *   null = não se aplica (sem horário ou antes da vigência): vale o horário da vaga;
+ *   'folga' = dia fora dos dias de trabalho do cooperado: sem horário previsto.
+ */
+export function horarioCooperadoNoDia(horario, data) {
+  if (!horario || !data) return null;
+  if (horario.vigenciaInicio && String(data).slice(0, 10) < String(horario.vigenciaInicio).slice(0, 10)) return null;
+  const ini = horaParaMin(horario.horaInicio);
+  const fimBruto = horaParaMin(horario.horaFim);
+  if (ini === null || fimBruto === null) return null;
+  const diaSemana = new Date(`${String(data).slice(0, 10)}T12:00:00Z`).getUTCDay();
+  const dias = (horario.diasSemana || []).map(Number);
+  if (!dias.includes(diaSemana)) return 'folga';
+  const fim = fimBruto <= ini ? fimBruto + MIN_DIA : fimBruto;
+  return { inicio: ini, duracao: fim - ini };
+}
+
 /** Minutos de [ini, fim) que caem na janela diária [janIni, janFim) — janela pode virar a noite. */
 export function minutosNaJanela(ini, fim, janIni, janFim) {
   if (!(fim > ini)) return 0;
@@ -192,8 +213,9 @@ export function minutosTrabalhadosSimples(apontamentos = []) {
  * @param {object} j        jornada de montarJornadas
  * @param {object|null} vaga parâmetros da vaga (desconta_refeicao, tempo_refeicao, desconta_pausa, tempo_pausa, adicional_noturno, horario)
  * @param {object|null} escala plantão casado (duracao_minutos)
+ * @param {object|null} horarioCooperado horário próprio do cooperado (horarioCooperadoNoDia)
  */
-export function apurarJornada(j, vaga, escala, regras = REGRAS_PADRAO) {
+export function apurarJornada(j, vaga, escala, regras = REGRAS_PADRAO, horarioCooperado = null) {
   const reg = { ...REGRAS_PADRAO, ...regras };
   const avisos = [];
   const somaIntervalos = (tipo) => j.intervalos.filter((i) => i.tipo === tipo).reduce((s, i) => s + (i.fim - i.inicio), 0);
@@ -232,8 +254,12 @@ export function apurarJornada(j, vaga, escala, regras = REGRAS_PADRAO) {
     }
   }
 
-  // Previsto: plantão da escala; sem escala, o horário parametrizado na vaga
-  const horarioVaga = lerHorarioVaga(vaga?.horario);
+  // Previsto: plantão da escala; sem escala, o horário próprio do cooperado; sem ele, o horário da vaga
+  const doCooperado = escala ? null : horarioCooperadoNoDia(horarioCooperado, j.data);
+  if (doCooperado === 'folga') {
+    avisos.push({ tipo: 'fora_horario_cooperado', descricao: `Jornada de ${fmtDataBR(j.data)} em dia fora do horário configurado para o cooperado; sem horário previsto (extra/falta não apuradas automaticamente).` });
+  }
+  const horarioVaga = doCooperado === 'folga' ? null : doCooperado ?? lerHorarioVaga(vaga?.horario);
   const previstoBruto = escala ? Number(escala.duracao_minutos) || null : horarioVaga?.duracao ?? null;
 
   // Entrada antecipada / saída tardia: limita o que conta ao início/fim previstos ± limite da regra

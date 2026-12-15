@@ -1,0 +1,238 @@
+/* Parâmetro — cabeçalho da empresa e ações alinhadas (correção QA cenário 03, 2026-12-15) */
+
+.param-empresa-card {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  padding: 22px 24px 18px;
+  margin-bottom: 24px;
+}
+
+.param-empresa-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.param-empresa-nome {
+  margin: 0;
+  font-size: 20px;
+  color: #1a1a1a;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.param-status-badge {
+  font-size: 12px;
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.param-empresa-ident {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #555;
+}
+
+.param-empresa-ident span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Executivo / Representante / Supervisor: três blocos iguais, lado a lado */
+.param-responsaveis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.param-responsavel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 58px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.param-responsavel-info {
+  min-width: 0;
+}
+
+.param-responsavel-rotulo {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.param-responsavel-valor {
+  margin-top: 3px;
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.param-btn-editar {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  background: #b98500;
+  color: #fff;
+  border: none;
+  border-radius: 13px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.param-btn-editar:hover {
+  background: #8a6300;
+}
+
+/* Barra de ações no rodapé do cartão */
+.param-empresa-acoes {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #eee;
+}
+
+.param-grupo-acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.param-grupo-rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  margin-right: 2px;
+}
+
+/* Todos os botões das ações com a mesma altura e alinhamento */
+.param-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 1px solid #e0e0e0;
+  background: #f5f5f5;
+  color: #444;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.param-btn:hover {
+  background: #ececec;
+  color: #8a6300;
+}
+
+.param-btn-sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.param-btn-primario {
+  background: #b98500;
+  border-color: #b98500;
+  color: #fff;
+}
+
+.param-btn-primario:hover {
+  background: #8a6300;
+  border-color: #8a6300;
+  color: #fff;
+}
+
+.param-btn-perigo {
+  color: #c62828;
+}
+
+.param-btn-sucesso {
+  color: #2e7d32;
+}
+
+.param-secao-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.param-secao-titulo h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #8a6300;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Ações da tabela de vagas: uma linha só, botões iguais */
+.param-vaga-acoes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.param-vaga-acoes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 26px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .param-empresa-card {
+    padding: 16px;
+  }
+  .param-empresa-acoes {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .param-grupo-acoes {
+    justify-content: flex-start;
+  }
+}

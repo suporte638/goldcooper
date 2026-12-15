@@ -83,10 +83,11 @@ export async function apiPut<T>(caminho: string, corpo: unknown): Promise<T> {
   return extrairResposta<T>(resposta);
 }
 
-export async function apiDelete<T>(caminho: string): Promise<T> {
+export async function apiDelete<T>(caminho: string, corpo?: unknown): Promise<T> {
   const resposta = await fetch(`${API_URL}${caminho}`, {
     method: 'DELETE',
-    headers: obterCabecalhos(false),
+    headers: obterCabecalhos(corpo !== undefined),
+    ...(corpo !== undefined ? { body: JSON.stringify(corpo) } : {}),
   });
   return extrairResposta<T>(resposta);
 }
