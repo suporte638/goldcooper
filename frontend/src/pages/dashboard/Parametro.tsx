@@ -1010,7 +1010,9 @@ const Parametro: React.FC = () => {
       UNIDADE: ${v.nomeUnidade}
     </span>
   </div>
-  <table style="width:100%;border-collapse:collapse;font-size:9px">
+  <table style="width:100%;border-collapse:collapse;font-size:9px;table-layout:fixed">
+    <!-- Larguras fixas: a coluna do QTDE/HORÁRIO precisa caber os turnos (antes ficava com 40px e quebrava palavra por palavra) -->
+    <colgroup><col style="width:14%"><col style="width:20%"><col style="width:10%"><col style="width:22%"><col style="width:16%"><col style="width:18%"></colgroup>
     <!-- Ocupação header -->
     <tr>
       <td style="background:#6e4f00;color:#fff;font-weight:700;padding:3px 6px;width:90px">OCUPAÇÃO ►</td>
@@ -1019,8 +1021,8 @@ const Parametro: React.FC = () => {
     <tr>
       <td style="background:#f0dca0;font-weight:700;padding:3px 6px;border:1px solid #999">TIPO DA ATIVIDADE</td>
       <td style="border:1px solid #999;padding:3px 6px">${v.tipo_atividade || '&nbsp;'}</td>
-      <td style="background:#f0dca0;font-weight:700;padding:3px 6px;border:1px solid #999;width:60px">QTDE</td>
-      <td style="border:1px solid #999;padding:3px 6px;width:40px;text-align:center">${v.quantidade}</td>
+      <td style="background:#f0dca0;font-weight:700;padding:3px 6px;border:1px solid #999">QTDE</td>
+      <td style="border:1px solid #999;padding:3px 6px;text-align:center">${v.quantidade}</td>
       <td style="background:#f0dca0;font-weight:700;padding:3px 6px;border:1px solid #999">TIPO DE CONTRATAÇÃO</td>
       <td style="border:1px solid #999;padding:3px 6px">Cooperado</td>
     </tr>
@@ -1028,7 +1030,7 @@ const Parametro: React.FC = () => {
       <td style="background:#f0dca0;font-weight:700;padding:3px 6px;border:1px solid #999">PERÍODO</td>
       <td style="border:1px solid #999;padding:3px 6px">${escalaLabel[v.tipo_escala] ?? v.tipo_escala}</td>
       <td style="background:#f0dca0;font-weight:700;padding:3px 6px;border:1px solid #999">HORÁRIO</td>
-      <td style="border:1px solid #999;padding:3px 6px">${v.horario || '&nbsp;'}</td>
+      <td style="border:1px solid #999;padding:3px 6px">${v.horario ? String(v.horario).split(/\s*\/\s*/).map((t) => `<div style="white-space:nowrap">${t}</div>`).join('') : '&nbsp;'}</td>
       <td style="background:#f0dca0;font-weight:700;padding:3px 6px;border:1px solid #999">INTERVALO</td>
       <td style="border:1px solid #999;padding:3px 6px">${v.intervalo || (v.tempo_refeicao ? `${v.tempo_refeicao} min` : (v.tempo_pausa ? `${v.tempo_pausa} min` : '&nbsp;'))}</td>
     </tr>
@@ -1100,12 +1102,12 @@ const Parametro: React.FC = () => {
       <td style="border:1px solid #ccc;padding:3px 6px;text-align:center">${unidadeValor(v)}</td>
       <td style="border:1px solid #ccc;padding:3px 6px">&nbsp;</td>
     </tr>` : ''}
-    <tr>
+    ${valorInformado(v.valor_dar) ? `<tr>
       <td style="border:1px solid #ccc;padding:3px 6px">Provisão D.A.R</td>
-      <td style="border:1px solid #ccc;padding:3px 6px;text-align:center">${fmt(valorInformado(v.valor_dar)) || '&nbsp;'}</td>
+      <td style="border:1px solid #ccc;padding:3px 6px;text-align:center">${fmt(valorInformado(v.valor_dar))}</td>
       <td style="border:1px solid #ccc;padding:3px 6px;text-align:center">${unidadeValor(v)}</td>
       <td style="border:1px solid #ccc;padding:3px 6px">&nbsp;</td>
-    </tr>
+    </tr>` : ''}
     <tr><td colspan="4" style="height:6px;border:none"></td></tr>
     <!-- Perfil -->
     <tr>
