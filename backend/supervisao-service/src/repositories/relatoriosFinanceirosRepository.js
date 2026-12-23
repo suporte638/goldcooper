@@ -23,7 +23,7 @@ export const RELATORIOS = {
   pagamentos_cooperados: 'Pagamentos dos cooperados',
   contas_pagar: 'Contas a pagar',
   consolidacao: 'Consolidação por competência',
-  // Modelos enviados pela ATESA (2026-12-22)
+  // Modelos enviados pelo Caio (2026-12-22)
   ...RELATORIOS_MODELO,
 };
 

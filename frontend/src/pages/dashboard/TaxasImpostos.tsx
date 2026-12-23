@@ -48,7 +48,7 @@ const CAMPOS_ISS_ESTADO = [
 ] as const;
 
 // Juros e multa na baixa de cobranças em atraso (resposta do Caio, 2026-12-22). Percentuais a definir pela
-// ATESA: em branco ou zero, nada é cobrado. Multa uma vez; juros simples por dia (juros ao mês ÷ 30).
+// Cooperativa: em branco ou zero, nada é cobrado. Multa uma vez; juros simples por dia (juros ao mês ÷ 30).
 const CAMPOS_ENCARGOS = [
   { chave: 'cobranca_multa', rotulo: 'Multa por atraso (cobranças)' },
   { chave: 'cobranca_juros_mes', rotulo: 'Juros de mora ao mês (cobranças)' },

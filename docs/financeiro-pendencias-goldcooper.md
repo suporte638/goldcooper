@@ -69,13 +69,13 @@ Ver `docs/nfse-integracao-viabilidade.md` e as pendências listadas na entrega a
 24. **Competência de referência.** Faturado, cobrado e recebido seguem a competência do processo; repasses, a do pagamento;
     contas a pagar, a competência informada. Confirmar se a contabilidade usa regime de competência ou de caixa.
 
-## Respostas da ATESA (Caio, 22/12/2026) e o que foi implementado
+## Respostas do Caio (22/12/2026) e o que foi implementado na Goldcooper
 
 | Ponto | Resposta | No sistema |
 |---|---|---|
 | Fonte do bruto do repasse | Apuração do faturamento | Na aprovação do processo os valores (R$) de cada item são congelados; a prévia de lançamentos gera créditos por rubrica (1010, 1020, 1021, 2027, 2028, 2034, bonificação, reembolso) e os descontos do cliente |
-| Base dos descontos % | Remuneração bruta das rubricas que começam com 1 | INSS, seguro de vida e rateio (3051) calculados sobre 1010 + 1020 + 1021 |
-| Quota-parte | Valor cadastrado = parcela; descontada quando o cooperado é faturado e entra no pagamento | Uma parcela por competência até o total de cotas |
+| Base dos descontos % | Remuneração bruta das rubricas que começam com 1 | INSS e rateio (3051) calculados sobre 1010 + 1020 + 1021. Seguro de vida da Goldcooper continua fixo (R$ 4,15) |
+| Quota-parte | Valor cadastrado = parcela; descontada quando o cooperado é faturado e entra no pagamento | Quota Parte Adesão e Quota Parte Sistema: uma parcela de R$ 10,00 de cada por competência, até 10 |
 | Outros descontos | Depende do desconto | Continuam pedindo confirmação a cada competência |
 | Líquido ≠ bruto − INSS − IRRF | Podem existir convênio, benefício promocional etc. | Lançamento manual (sem mudança) |
 | Recebimento parcial | Não libera automaticamente; diretoria avalia | Mantido: só por exceção autorizada |
@@ -100,3 +100,20 @@ regime de competência ou caixa (Allisson).
 | Extrato: "OFX para todos os bancos" | Aba Financeiro → Extratos (OFX): importação por conta, sem duplicar lançamentos; conciliação com recebimentos, lotes e contas a pagar ou justificativa; sugestão só com candidato único | — |
 | Retorno de cobrança: Itaú e Bradesco CNAB 240 | Leitura dos segmentos T/U pelos manuais oficiais dos bancos (só liquidações) | **Homologação com um arquivo de retorno real de cada banco** |
 | Modelos de relatório enviados | 7 relatórios com as colunas dos modelos em Relatórios Financeiros: Contas a Pagar, Contas a Receber, Pagamentos Cooperados, Mapa de Notas, IR, Relação Geral de Repasse e Fluxo Financeiro | Colunas sem informação no sistema saem em branco (listadas no próprio relatório); correspondência das colunas do Mapa (PROD, AJCUSTO etc.) |
+
+## Dados bancários da Goldcooper (e-mail do Caio, 22/12/2026)
+
+| Banco | Dado | Situação |
+|---|---|---|
+| Itaú | Conta pagadora: CNPJ 14.293.068/0001-10, Ag 0061, C/C 99898, DAC 5 | Cadastrar em Financeiro → Pagamentos → Contas pagadoras (ou `scripts/contas-pagadoras-goldcooper.sql`) |
+| Itaú | SISPAG: TED = 20 Fornecedores; sem PIX no Itaú por enquanto | Tipo "outros" = 20 |
+| Itaú | Cobrança CNAB 240 (uso esporádico) | Retorno T/U implementado; falta homologar com arquivo real |
+| Sicredi | Convênio 7UB7 | Falta agência/conta da Goldcooper no Sicredi para completar a conta pagadora |
+| Bradesco | Sem convênio; sem PIX | Remessa indisponível até haver convênio Multipag |
+| Santander | Perfil Fornecedores (sem convênio informado) | Perfil padrão do Santander passou a tipo 20 (Fornecedores); remessa depende do convênio |
+| Extratos | OFX para todos os bancos | Financeiro → Extratos (OFX) |
+| Homologação | Cada banco exige arquivo de teste enviado pelo internet banking | Pendente: gerar remessa de teste e devolver o retorno |
+
+**Ainda pendente para a Goldcooper:** dados do eSocial (CNAE, lotação/FPAS, código de terceiros, RAT/FAP) — os padrões da ATESA
+não valem aqui; inscrição municipal (os CCMs recebidos são da ATESA); percentuais de juros e multa; regime tributário,
+item da LC 116 e retenções por cliente (aguardando resposta).

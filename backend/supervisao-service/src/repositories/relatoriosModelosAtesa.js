@@ -1,4 +1,4 @@
-// ── Relatórios nos modelos enviados pela ATESA (Caio, 2026-12-22) ───────────
+// ── Relatórios nos modelos enviados pelo Caio (2026-12-22), comuns às cooperativas ───────────
 // Colunas, ordem e nomes iguais aos modelos: Contas a Pagar, Contas a Receber, Pagamentos Cooperados,
 // Mapa de Notas, Relatório IR por Conta Repasse, Relação Geral de Repasse e Fluxo Financeiro.
 // Coluna sem informação no sistema sai em branco e é listada no aviso do relatório (não inventamos valor).
@@ -21,7 +21,7 @@ export const RELATORIOS_MODELO = {
 const iso = (d) => (d ? String(d).slice(0, 10) : null);
 const soma = (linhas, k) => r2(linhas.reduce((s, l) => s + (Number(l[k]) || 0), 0));
 const hoje = () => new Date().toISOString().slice(0, 10);
-const cooperativa = () => process.env.MARCA_NOME || String(process.env.COOPERATIVA || 'ATESA').toUpperCase();
+const cooperativa = () => process.env.MARCA_NOME || String(process.env.COOPERATIVA || 'GOLDCOOPER').toUpperCase();
 const so = (v) => String(v ?? '').replace(/\D/g, '');
 const cnpjOuCpf = (doc) => { const d = so(doc); return { cnpj: d.length === 14 ? d : null, cpf: d.length === 11 ? d : null }; };
 const json = (v, padrao) => { try { return v ? JSON.parse(v) : padrao; } catch { return padrao; } };
@@ -326,7 +326,7 @@ export async function modeloMapaNotas({ ini, fim }) {
     secoes: [{ titulo: 'Mapa de notas', colunas, linhas, totais: tot }],
     avisos: [
       'Período pela data de emissão. Colunas do faturamento (PROD a TX-ADM) vêm dos valores congelados na aprovação do processo; ENTRADAS/SAÍDAS FAT e retenções, da nota fiscal.',
-      'Correspondência usada (a confirmar com a ATESA): PROD = remuneração + periculosidade + horas excedentes; AJCUSTO = ajuda de custo + VR + VT; DAR = provisão DAR. Colunas FOL = repasse lançado para os cooperados do processo, por rubrica (1010, 1020, 1021, 2027/2028/2034).',
+      'Correspondência usada (a confirmar com a GOLDCOOPER): PROD = remuneração + periculosidade + horas excedentes; AJCUSTO = ajuda de custo + VR + VT; DAR = provisão DAR. Colunas FOL = repasse lançado para os cooperados do processo, por rubrica (1010, 1020, 1021, 2027/2028/2034).',
       'Descontos da folha (INSS, IRPF, rateio, quotas, seguro, adiantamentos, tarifa) são por cooperado e competência, não por nota: veja a Relação Geral de Repasse.',
       semDados(['NumND', 'Contrato', 'Classif', 'AJIMPOSTOS', 'PROD2', 'COMISSAO', 'DARFOL', 'DSRFOL', 'SOBRAS', 'PROD2FOL', 'OUTROSEFOL', 'CONVENIO', 'LIQUIDO FOL']),
     ],
@@ -384,7 +384,7 @@ export async function modeloIr({ ini, fim }) {
     resumo: [{ rotulo: 'Cooperados', valor: todas.length, tipo: 'numero' }, { rotulo: 'Base', valor: soma(todas, 'base'), tipo: 'moeda' }, { rotulo: 'IR', valor: soma(todas, 'total'), tipo: 'moeda' }],
     divergencias: [],
     secoes,
-    avisos: ['Total = IRRF lançado no repasse da competência. Base = bruto informado no eSocial; sem ele, a soma das rubricas 1xxx do repasse (deduções e alíquota a confirmar com a ATESA).',
+    avisos: ['Total = IRRF lançado no repasse da competência. Base = bruto informado no eSocial; sem ele, a soma das rubricas 1xxx do repasse (deduções e alíquota a confirmar com a GOLDCOOPER).',
       semDados(['Qtd./Perc', 'separação por processo'])],
   };
 }

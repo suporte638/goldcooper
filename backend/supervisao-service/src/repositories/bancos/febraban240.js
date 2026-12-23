@@ -43,13 +43,13 @@ export const PERFIS = {
     poupanca: true, dvAgenciaFavorecido: (f) => (f.codigo_banco === '237' ? dvAgenciaBradesco(f.agencia) : ' '),
   },
   '033': {
-    // Manual "Pagamento a Fornecedores" V11.7 (jun/2026, enviado pela ATESA em 22/12/2026): mesmo leiaute (arquivo 060,
-    // lote 031) para crédito em conta e TED (câmara 018, finalidade 00010). Crédito em conta segue como Folha (30),
-    // igual à remessa real aceita; TED usa o tipo de "outros" (padrão 20 Fornecedores).
-    banco: '033', nomeBanco: 'BANCO SANTANDER BRASIL S A', rotulo: 'Santander (Fornecedores / Folha CNAB 240)',
+    // Manual "Pagamento a Fornecedores" V11.7 (jun/2026, enviado em 22/12/2026): mesmo leiaute (arquivo 060,
+    // lote 031) para crédito em conta e TED (câmara 018, finalidade 00010). A Goldcooper usa o perfil
+    // Fornecedores no Santander: crédito em conta e TED com tipo 20 por padrão (a conta pagadora pode mudar).
+    banco: '033', nomeBanco: 'BANCO SANTANDER BRASIL S A', rotulo: 'Santander (Fornecedores CNAB 240)',
     layoutArquivo: '060', layoutLote: '031', modalidades: ['credito_conta', 'ted'],
-    indicativoFormaPagamento: '  ', tipoCreditoPadrao: '30',
-    convenio: { max: 20, formato: /^0033\d{16}$/, dica: 'Convênio de folha com 20 dígitos: 0033 + agência (4) + número do convênio (12, com zeros à esquerda).' },
+    indicativoFormaPagamento: '  ', tipoCreditoPadrao: '20',
+    convenio: { max: 20, formato: /^0033\d{16}$/, dica: 'Convênio com 20 dígitos: 0033 + agência (4) + número do convênio (12, com zeros à esquerda).' },
     poupanca: true, dvAgenciaFavorecido: () => ' ',
   },
   '748': {
