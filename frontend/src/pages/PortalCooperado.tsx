@@ -2983,7 +2983,7 @@ export const PortalCooperado: React.FC = () => {
                         </div>
 
                         <div style={{ background: '#f8fafc', padding: 16, borderRadius: 8, border: '1px solid #e2e8f0', maxHeight: 300, overflowY: 'auto', fontSize: 12, color: '#334155', lineHeight: 1.6 }}>
-                          <p><strong>Cláusula 1ª - Controladora:</strong> GOLDCOOPER Cooperativa de Trabalho (CNPJ [CNPJ GOLDCOOPER]), ouvidoria@goldcooper.com.br.</p>
+                          <p><strong>Cláusula 1ª - Controladora:</strong> GOLDCOOPER Cooperativa de Trabalho (CNPJ 14.293.068/0001-10), ouvidoria@goldcooper.com.br.</p>
                           <p><strong>Cláusula 2ª - Dados Pessoais Tratados:</strong> Nome, RG, CPF, CNH, Foto 3x4, dados bancários, tipo sanguíneo, contatos de emergência, escolaridade e certidões.</p>
                           <p><strong>Cláusula 3ª - Finalidades:</strong> Formalização de associação cooperativista, recolhimento de INSS e tributos, inclusão em seguros e convênios, e envio de escalas e produtividade.</p>
                           <p><strong>Cláusula 4ª - Armazenamento:</strong> Enquanto perdurar a associação ou pelo período de exigência legal.</p>

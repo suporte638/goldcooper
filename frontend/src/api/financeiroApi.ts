@@ -167,6 +167,9 @@ export interface Cobranca {
   valor_recebido: string;
   saldo: string;
   vencida: number;
+  dias_atraso?: number;
+  multa_hoje?: number;
+  juros_hoje?: number;
   observacao: string | null;
   motivo_cancelamento: string | null;
 }
@@ -329,6 +332,7 @@ export const atualizarNota = (id: number, d: Record<string, unknown>) => apiPut<
 export const registrarEmissaoNota = (id: number, d: { numero: string; serie?: string; codigoVerificacao?: string; dataEmissao: string }) => apiPost<{ ok: boolean }>(`${FAT}/notas/${id}/registrar-emissao`, d);
 export const emitirNotaAutomaticamente = (id: number) => apiPost<never>(`${FAT}/notas/${id}/emitir-automatico`, {});
 export const cancelarNota = (id: number, motivo: string) => apiPost<{ ok: boolean }>(`${FAT}/notas/${id}/cancelar`, { motivo });
+export const substituirNota = (id: number, motivo: string) => apiPost<{ ok: boolean; id: number; cobrancas_transferidas: number }>(`${FAT}/notas/${id}/substituir`, { motivo });
 export const anexarDocumentoNota = (id: number, tipo: 'pdf' | 'xml', arquivo: { nomeArquivo: string; conteudoBase64: string }) =>
   apiPost<{ ok: boolean; id: number }>(`${FAT}/notas/${id}/documentos`, { tipo, ...arquivo });
 
@@ -349,9 +353,31 @@ export const importarRetorno = (arquivo: { nomeArquivo: string; conteudoBase64: 
   postComDetalhes<{ ok: boolean; id: number; resumo: RetornoBancario['resumo'] }>(`${FIN}/retornos`, { ...arquivo, bancoCodigo });
 export const processarRetorno = (id: number) => apiPost<{ ok: boolean; recebimentos: number }>(`${FIN}/retornos/${id}/processar`, {});
 export const descartarRetorno = (id: number, motivo: string) => apiPost<{ ok: boolean }>(`${FIN}/retornos/${id}/descartar`, { motivo });
-export const registrarBaixaManual = (cobrancaId: number, d: Record<string, unknown>) => postComDetalhes<{ ok: boolean; status_cobranca: StatusCobranca }>(`${FIN}/cobrancas/${cobrancaId}/baixa-manual`, d);
+export const registrarBaixaManual = (cobrancaId: number, d: Record<string, unknown>) => postComDetalhes<{ ok: boolean; status_cobranca: StatusCobranca; encargos?: { dias_atraso: number; multa: number; juros: number; isentos: boolean } }>(`${FIN}/cobrancas/${cobrancaId}/baixa-manual`, d);
 export const vincularRecebimento = (id: number, d: { cobrancaId: number; motivo: string; confirmarValorMaior?: boolean }) => postComDetalhes<{ ok: boolean }>(`${FIN}/recebimentos/${id}/vincular`, d);
 export const estornarRecebimento = (id: number, motivo: string) => apiPost<{ ok: boolean }>(`${FIN}/recebimentos/${id}/estornar`, { motivo });
+// ── Extratos OFX e conciliação bancária ─────────────────────────────────────
+export interface ExtratoBancario {
+  id: number; banco_codigo: string | null; agencia: string | null; conta: string | null; nome_arquivo: string; documento_id: number | null;
+  data_inicio: string | null; data_fim: string | null; saldo_final: string | null; saldo_data: string | null;
+  total_lancamentos: number; novos_lancamentos: number; importado_por_nome: string | null; importado_em: string;
+}
+export type TipoConciliacao = 'recebimento' | 'lote' | 'conta_pagar' | 'manual';
+export interface CandidatoConciliacao { tipo: Exclude<TipoConciliacao, 'manual'>; id: number; valor: number; data: string | null; descricao: string; sentido: 'entrada' | 'saida' }
+export interface LancamentoExtrato {
+  id: number; extrato_id: number; banco_codigo: string | null; agencia: string | null; conta: string | null; data: string; tipo: 'credito' | 'debito';
+  valor: string; documento: string | null; descricao: string | null; conciliado: number; conciliacao_tipo: TipoConciliacao | null;
+  conciliacao_ref_id: number | null; conciliacao_obs: string | null; conciliado_por_nome: string | null; sugestao?: CandidatoConciliacao | null;
+}
+export const listarExtratos = () => apiGet<ExtratoBancario[]>(`${FIN}/extratos`);
+export const importarExtrato = (arquivo: { nomeArquivo: string; conteudoBase64: string }) =>
+  postComDetalhes<{ ok: boolean; id: number; lancamentos: number; novos: number; repetidos: number }>(`${FIN}/extratos`, arquivo);
+export const listarLancamentosExtrato = (f: { extratoId?: number; pendentes?: boolean } = {}) => apiGet<LancamentoExtrato[]>(`${FIN}/extratos/lancamentos${q(f)}`);
+export const candidatosConciliacao = (id: number) => apiGet<CandidatoConciliacao[]>(`${FIN}/extratos/lancamentos/${id}/candidatos`);
+export const conciliarLancamento = (id: number, d: { tipo: TipoConciliacao; refId?: number; observacao?: string }) => apiPost<{ ok: boolean }>(`${FIN}/extratos/lancamentos/${id}/conciliar`, d);
+export const desfazerConciliacao = (id: number, motivo: string) => apiPost<{ ok: boolean }>(`${FIN}/extratos/lancamentos/${id}/desfazer`, { motivo });
+export const confirmarSugestoesExtrato = (id: number) => apiPost<{ ok: boolean; conciliados: number }>(`${FIN}/extratos/${id}/confirmar-sugestoes`, {});
+
 export const listarAuditoriaFinanceiro = (f: { entidade?: string; entidadeId?: number; processoId?: number } = {}) => apiGet<AuditoriaFinanceira[]>(`${FIN}/auditoria${q(f)}`);
 
 // ── Lançamentos de cooperados ───────────────────────────────────────────────
@@ -384,6 +410,8 @@ export interface ItemPrevia {
   nome: string;
   tipo: 'credito' | 'debito';
   categoria: string;
+  /** Rubrica do repasse (1010, 1020, 1021, 2027, 2028, 2034, 3051, 3100, 3500) ou null. */
+  rubrica?: string | null;
   descricao: string;
   valor: number | null;
   situacao: 'novo' | 'requer_confirmacao' | 'regra_pendente' | 'ja_lancado' | 'valor_diferente';
@@ -540,3 +568,12 @@ export interface Relatorio {
 export const listarRelatoriosDisponiveis = () => apiGet<{ tipo: string; titulo: string }[]>(`${FIN}/relatorios`);
 export const obterOpcoesRelatorios = () => apiGet<{ empresas: { id: number; nome_empresa: string }[]; categorias: { id: number; nome: string }[] }>(`${FIN}/relatorios-opcoes`);
 export const gerarRelatorio = (tipo: string, filtros: Record<string, unknown>) => apiGet<Relatorio>(`${FIN}/relatorios/${tipo}${q(filtros)}`);
+
+/** Situação de cada mês no caminho até o arquivo do banco (2026-12-15). */
+export type EtapaCompetencia = 'gerar_arquivo' | 'resolver_pendencias' | 'montar_fila' | 'gerar_lancamentos' | 'aguardando_banco' | 'concluido';
+export interface ResumoCompetencia {
+  competencia: string; etapa: EtapaCompetencia; rotulo: string;
+  remuneracoes: number; lancamentos: number; creditos_pendentes: number; valor_creditos_pendentes: number;
+  pagamentos: Record<'em_preparacao' | 'retido' | 'rejeitado' | 'liberado' | 'em_lote' | 'pago', number>; valor_liberado: number;
+}
+export const resumoCompetenciasPagamento = () => apiGet<ResumoCompetencia[]>(`${FIN}/pagamentos/competencias`);

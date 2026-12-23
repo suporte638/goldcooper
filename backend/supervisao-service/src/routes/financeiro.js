@@ -12,15 +12,18 @@ import {
 } from '../repositories/comissoesRepository.js';
 import {
   listarMunicipios, salvarMunicipio, excluirMunicipio, listarNotas, criarNota, atualizarNota, registrarEmissaoNota, emitirNotaAutomaticamente,
-  cancelarNota, anexarDocumentoNota, listarCobrancas, criarCobranca, atualizarCobranca, cancelarCobranca,
+  cancelarNota, substituirNota, anexarDocumentoNota, listarCobrancas, criarCobranca, atualizarCobranca, cancelarCobranca,
 } from '../repositories/notasCobrancasRepository.js';
 import {
   previaLancamentos, confirmarLancamentos, criarLancamentoManual, listarLancamentos, cancelarLancamento, estornarLancamento, adiarCompensacao,
   listarBloqueios, bloquearPagamentos, encerrarBloqueio, registrarAdiantamento, extratoCooperado, listarCooperadosParaLancamento,
   montarFila, atualizarPendenciasFila, listarFila, obterPagamento, liberarPagamento, desfazerLiberacao, cancelarPagamento, confirmarPagamento, confirmarPagamentos,
-  salvarDadosBancariosCooperado, solicitarDadosBancarios,
+  salvarDadosBancariosCooperado, solicitarDadosBancarios, resumoCompetencias,
 } from '../repositories/pagamentosCooperadosRepository.js';
 import { RELATORIOS, gerarRelatorio } from '../repositories/relatoriosFinanceirosRepository.js';
+import {
+  importarExtrato, listarExtratos, listarLancamentosExtrato, candidatosDoLancamento, conciliarLancamento, desfazerConciliacao, confirmarSugestoes,
+} from '../repositories/extratosRepository.js';
 import {
   criarLote, listarLotes, obterLote, marcarLoteEnviado, cancelarLote, registrarOcorrenciaItem,
   obterContaPagadora, salvarContaPagadora, importarRetornoPagamentos,
@@ -107,7 +110,11 @@ router.post(p3('/faturamento/processos/:id/notas'), exigirFaturamento, responder
 router.put(p3('/faturamento/notas/:id'), exigirFaturamento, responder((req) => atualizarNota(req.params.id, req.body ?? {}, u(req)), 'Erro ao alterar nota fiscal.'));
 router.post(p3('/faturamento/notas/:id/registrar-emissao'), exigirFaturamento, responder((req) => registrarEmissaoNota(req.params.id, req.body ?? {}, u(req)), 'Erro ao registrar emissão.'));
 router.post(p3('/faturamento/notas/:id/emitir-automatico'), exigirFaturamento, responder((req) => emitirNotaAutomaticamente(req.params.id), 'Emissão automática indisponível.'));
-router.post(p3('/faturamento/notas/:id/cancelar'), exigirFaturamento, responder((req) => cancelarNota(req.params.id, req.body ?? {}, u(req)), 'Erro ao cancelar nota fiscal.'));
+const podeGestorNfse = (req) => podeAcessarItemFinanceiro(req, 'financeiro.gestor_nfse');
+const exigirFaturamentoOuGestorNfse = exigirAcesso([[podeAcessarItemMonitoramento, 'monitoramento.faturamento'], [podeAcessarItemFinanceiro, 'financeiro.gestor_nfse']], 'Seu usuário não tem permissão para cancelar notas fiscais.');
+const exigirGestorNfse = exigirAcesso([[podeAcessarItemFinanceiro, 'financeiro.gestor_nfse']], 'Somente o gestor financeiro pode cancelar ou substituir uma NFS-e emitida.');
+router.post(p3('/faturamento/notas/:id/cancelar'), exigirFaturamentoOuGestorNfse, responder((req) => cancelarNota(req.params.id, req.body ?? {}, u(req), { podeGestor: podeGestorNfse(req) }), 'Erro ao cancelar nota fiscal.'));
+router.post(p3('/faturamento/notas/:id/substituir'), exigirGestorNfse, responder((req) => substituirNota(req.params.id, req.body ?? {}, u(req), { podeGestor: podeGestorNfse(req) }), 'Erro ao substituir nota fiscal.', 201));
 router.post(p3('/faturamento/notas/:id/documentos'), exigirFaturamento, responder((req) => anexarDocumentoNota(req.params.id, req.body ?? {}, u(req)), 'Erro ao anexar documento.', 201));
 
 router.get(p3('/faturamento/processos/:id/cobrancas'), exigirFaturamento, responder((req) => listarCobrancas({ processoId: req.params.id }), 'Erro ao listar cobranças.'));
@@ -137,6 +144,14 @@ router.get(p3('/financeiro/documentos/:id'), exigirAlgumDocumento, async (req, r
 
 // ── Financeiro: cobranças, retorno bancário e recebimentos ──────────────────
 router.get(p3('/financeiro/cobrancas'), exigirRecebimentos, responder((req) => listarCobrancas(req.query), 'Erro ao listar cobranças.'));
+// ── Extratos OFX e conciliação bancária (resposta do Caio, 2026-12-22: OFX para todos os bancos) ──
+router.get(p3('/financeiro/extratos'), exigirRecebimentos, responder(() => listarExtratos(), 'Erro ao listar extratos.'));
+router.post(p3('/financeiro/extratos'), exigirRecebimentos, responder((req) => importarExtrato(req.body ?? {}, u(req)), 'Erro ao importar extrato.', 201));
+router.get(p3('/financeiro/extratos/lancamentos'), exigirRecebimentos, responder((req) => listarLancamentosExtrato(req.query), 'Erro ao listar lançamentos do extrato.'));
+router.get(p3('/financeiro/extratos/lancamentos/:id/candidatos'), exigirRecebimentos, responder((req) => candidatosDoLancamento(req.params.id), 'Erro ao buscar candidatos.'));
+router.post(p3('/financeiro/extratos/lancamentos/:id/conciliar'), exigirRecebimentos, responder((req) => conciliarLancamento(req.params.id, req.body ?? {}, u(req)), 'Erro ao conciliar.'));
+router.post(p3('/financeiro/extratos/lancamentos/:id/desfazer'), exigirRecebimentos, responder((req) => desfazerConciliacao(req.params.id, req.body ?? {}, u(req)), 'Erro ao desfazer conciliação.'));
+router.post(p3('/financeiro/extratos/:id/confirmar-sugestoes'), exigirRecebimentos, responder((req) => confirmarSugestoes(req.params.id, u(req)), 'Erro ao confirmar sugestões.'));
 router.get(p3('/financeiro/recebimentos'), exigirRecebimentos, responder((req) => listarRecebimentos(req.query), 'Erro ao listar recebimentos.'));
 router.get(p3('/financeiro/retornos/modelo-csv'), exigirRecebimentos, (_req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -164,12 +179,15 @@ router.post(p3('/financeiro/lancamentos'), exigirLancamentos, responder((req) =>
 router.post(p3('/financeiro/lancamentos/:id/cancelar'), exigirLancamentos, responder((req) => cancelarLancamento(req.params.id, req.body ?? {}, u(req)), 'Erro ao cancelar lançamento.'));
 router.post(p3('/financeiro/lancamentos/:id/estornar'), exigirLancamentos, responder((req) => estornarLancamento(req.params.id, req.body ?? {}, u(req)), 'Erro ao estornar lançamento.', 201));
 router.post(p3('/financeiro/lancamentos/:id/adiar'), exigirLancamentos, responder((req) => adiarCompensacao(req.params.id, req.body ?? {}, u(req)), 'Erro ao adiar compensação.'));
-router.post(p3('/financeiro/adiantamentos'), exigirLancamentos, responder((req) => registrarAdiantamento(req.body ?? {}, u(req)), 'Erro ao registrar adiantamento.', 201));
+router.post(p3('/financeiro/adiantamentos'), exigirLancamentos, responder((req) => registrarAdiantamento(req.body ?? {}, u(req), {
+  podeExcecao: podeAcessarItemFinanceiro(req, 'financeiro.excecao_pagamento'),
+}), 'Erro ao registrar adiantamento.', 201));
 router.get(p3('/financeiro/bloqueios'), exigirLancamentos, responder((req) => listarBloqueios(req.query), 'Erro ao listar bloqueios.'));
 router.post(p3('/financeiro/bloqueios'), exigirLancamentos, responder((req) => bloquearPagamentos(req.body ?? {}, u(req)), 'Erro ao bloquear pagamentos.', 201));
 router.post(p3('/financeiro/bloqueios/:id/encerrar'), exigirLancamentos, responder((req) => encerrarBloqueio(req.params.id, req.body ?? {}, u(req)), 'Erro ao encerrar bloqueio.'));
 
 // ── Fila de pagamentos e lotes ──────────────────────────────────────────────
+router.get(p3('/financeiro/pagamentos/competencias'), exigirPagamentos, responder(() => resumoCompetencias(), 'Erro ao carregar o resumo dos meses.'));
 router.post(p3('/financeiro/pagamentos/montar'), exigirPagamentos, responder((req) => montarFila(req.body?.competencia, u(req)), 'Erro ao montar a fila.'));
 router.post(p3('/financeiro/pagamentos/atualizar-pendencias'), exigirPagamentos, responder((req) => atualizarPendenciasFila(req.body?.competencia, u(req)), 'Erro ao atualizar pendências.'));
 router.post(p3('/financeiro/pagamentos/confirmar'), exigirPagamentos, responder((req) => confirmarPagamentos(req.body ?? {}, u(req)), 'Erro ao confirmar pagamentos.'));
@@ -227,6 +245,14 @@ const PERMISSAO_RELATORIO = {
   pagamentos_cooperados: [[podeAcessarItemFinanceiro, 'financeiro.pagamentos']],
   contas_pagar: [[podeAcessarItemFinanceiro, 'financeiro.contas_pagar']],
   consolidacao: [[podeAcessarItemFinanceiro, 'financeiro.consolidacao']],
+  // Modelos da ATESA (2026-12-22)
+  modelo_contas_pagar: [[podeAcessarItemFinanceiro, 'financeiro.contas_pagar']],
+  modelo_contas_receber: [REC],
+  modelo_pagamentos_cooperados: [[podeAcessarItemFinanceiro, 'financeiro.pagamentos']],
+  modelo_mapa_notas: [FAT, REC],
+  modelo_ir: [[podeAcessarItemFinanceiro, 'financeiro.pagamentos'], [podeAcessarItemFinanceiro, 'financeiro.lancamentos']],
+  modelo_relacao_repasse: [[podeAcessarItemFinanceiro, 'financeiro.pagamentos'], [podeAcessarItemFinanceiro, 'financeiro.lancamentos']],
+  modelo_fluxo_financeiro: [REC],
 };
 const relatoriosPermitidos = (req) => Object.keys(RELATORIOS).filter((t) => PERMISSAO_RELATORIO[t].some(([fn, item]) => fn(req, item)));
 const exigirAlgumRelatorio = (req, res, next) => {

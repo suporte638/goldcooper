@@ -15,12 +15,14 @@ import ModalFormulario from './ModalFormulario';
 import LancamentosCooperados from './LancamentosCooperados';
 import FilaPagamentos from './FilaPagamentos';
 import ContasPagar from './ContasPagar';
+import ExtratosBancarios from './ExtratosBancarios';
 
-type Aba = 'cobrancas' | 'retornos' | 'recebimentos' | 'lancamentos' | 'pagamentos' | 'contas' | 'auditoria';
+type Aba = 'cobrancas' | 'retornos' | 'recebimentos' | 'extratos' | 'lancamentos' | 'pagamentos' | 'contas' | 'auditoria';
 const ABAS: [Aba, string, string][] = [
   ['cobrancas', 'Cobranças', 'financeiro.recebimentos'],
   ['retornos', 'Retorno bancário', 'financeiro.recebimentos'],
   ['recebimentos', 'Recebimentos', 'financeiro.recebimentos'],
+  ['extratos', 'Extratos (OFX)', 'financeiro.recebimentos'],
   ['lancamentos', 'Lançamentos de cooperados', 'financeiro.lancamentos'],
   ['pagamentos', 'Pagamentos de cooperados', 'financeiro.pagamentos'],
   ['contas', 'Contas a pagar', 'financeiro.contas_pagar'],
@@ -111,9 +113,12 @@ export const Financeiro: React.FC = () => {
     }
   };
 
-  const abrirBaixaManual = (c: Cobranca) => setModal({
+  const abrirBaixaManual = (c: Cobranca) => {
+    const encargosHoje = Number(c.multa_hoje || 0) + Number(c.juros_hoje || 0);
+    setModal({
     titulo: `Baixa manual — ${c.codigo}`,
-    descricao: <>Cliente {c.nome_empresa} · valor {moeda(c.valor)} · já recebido {moeda(c.valor_recebido)} · <strong>saldo {moeda(c.saldo)}</strong>. A baixa manual fica registrada em seu nome como autorização.</>,
+    descricao: <>Cliente {c.nome_empresa} · valor {moeda(c.valor)} · já recebido {moeda(c.valor_recebido)} · <strong>saldo {moeda(c.saldo)}</strong>. A baixa manual fica registrada em seu nome como autorização.
+      {encargosHoje > 0 && <><br />Em atraso há {c.dias_atraso} dia(s): multa {moeda(c.multa_hoje ?? 0)} + juros {moeda(c.juros_hoje ?? 0)} se pago hoje. Os encargos são recalculados pela data do pagamento informada e quitados antes do saldo; marque a isenção para não cobrá-los.</>}</>,
     campos: [
       { nome: 'valor', rotulo: 'Valor recebido', tipo: 'numero', obrigatorio: true, largura: 'metade' },
       { nome: 'dataPagamento', rotulo: 'Data do pagamento', tipo: 'data', obrigatorio: true, largura: 'metade' },
@@ -121,15 +126,21 @@ export const Financeiro: React.FC = () => {
       { nome: 'pagadorNome', rotulo: 'Pagador', largura: 'metade' },
       { nome: 'motivo', rotulo: 'Motivo / evidência (ex.: TED identificada no extrato)', tipo: 'textarea', obrigatorio: true },
       { nome: 'comprovante', rotulo: 'Comprovante (PDF/imagem, opcional)', tipo: 'arquivo', aceitar: '.pdf,.png,.jpg,.jpeg' },
+      { nome: 'isentarEncargos', rotulo: 'Isentar juros e multa por atraso', tipo: 'checkbox' },
+      { nome: 'motivoIsencao', rotulo: 'Motivo da isenção (obrigatório ao isentar)', tipo: 'textarea' },
     ],
-    valoresIniciais: { valor: String(Number(c.saldo)).replace('.', ',') },
+    valoresIniciais: { valor: String(Math.round((Number(c.saldo) + encargosHoje) * 100) / 100).replace('.', ',') },
     onConfirmar: async (v) => {
-      await comConfirmacaoValorMaior((confirmarValorMaior) => registrarBaixaManual(c.id, { ...v, comprovante: v.comprovante || undefined, confirmarValorMaior }));
-      showToast('Baixa manual registrada.', 'success');
+      let resposta: Awaited<ReturnType<typeof registrarBaixaManual>> | undefined;
+      await comConfirmacaoValorMaior(async (confirmarValorMaior) => { resposta = await registrarBaixaManual(c.id, { ...v, comprovante: v.comprovante || undefined, confirmarValorMaior }); });
+      const e = resposta?.encargos;
+      showToast(e && (e.multa + e.juros) > 0 ? `Baixa manual registrada, com multa ${moeda(e.multa)} e juros ${moeda(e.juros)} (${e.dias_atraso} dia(s) de atraso).`
+        : e?.isentos ? 'Baixa manual registrada, com juros e multa isentos.' : 'Baixa manual registrada.', 'success');
       await carregarCobrancas();
     },
     onClose: () => setModal(null),
-  });
+    });
+  };
 
   const abrirVinculo = async (r: Recebimento) => {
     let abertas: Cobranca[] = [];
@@ -248,8 +259,8 @@ export const Financeiro: React.FC = () => {
             <div>
               <h3 className="table-card-title">Retorno bancário</h3>
               <p style={{ margin: '4px 0 0 0', fontSize: 13, color: '#64748b' }}>
-                Arquivos CNAB 240/400 têm a estrutura validada (header, trailer, banco, arquivo de retorno). A leitura dos pagamentos de cada banco é
-                habilitada quando a GOLDCOOPER enviar o leiaute oficial do banco. Enquanto isso, use a planilha padrão (CSV).
+                Aceita o retorno de cobrança CNAB 240 do Itaú e do Bradesco (boletos liquidados, com juros/multa informados pelo banco) e a
+                planilha padrão (CSV) para os demais casos. Outros bancos e o CNAB 400 têm só a estrutura validada até termos o leiaute.
                 O mesmo arquivo não pode ser processado duas vezes.
               </p>
             </div>
@@ -358,6 +369,7 @@ export const Financeiro: React.FC = () => {
         </div>
       )}
 
+      {aba === 'extratos' && <ExtratosBancarios />}
       {aba === 'lancamentos' && <LancamentosCooperados />}
       {aba === 'pagamentos' && <FilaPagamentos podeExcecao={calcularAcessoFinanceiro(usuario?.perfil, permissoes, 'financeiro.excecao_pagamento')} abasVisiveis={abasVisiveis.map(([id]) => id)} onIrPara={(a) => setAba(a as Aba)} />}
       {aba === 'contas' && <ContasPagar podeAprovar={calcularAcessoFinanceiro(usuario?.perfil, permissoes, 'financeiro.contas_aprovar')} />}
