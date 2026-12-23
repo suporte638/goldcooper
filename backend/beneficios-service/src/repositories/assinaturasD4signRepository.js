@@ -7,7 +7,7 @@
 // assinam, a D4Sign avisa (webhook) e o PDF assinado entra nos documentos do
 // cooperado ("Ficha de adesão assinada (D4Sign)").
 //
-// A CONFIRMAR com a ATESA: quem assina pela cooperativa (D4SIGN_SIGNATARIOS_EMPRESA),
+// A CONFIRMAR com a cooperativa: quem assina pela cooperativa (D4SIGN_SIGNATARIOS_EMPRESA),
 // se o cooperado assina só pelo e-mail (hoje) ou com SMS/WhatsApp, e se outros
 // documentos (folha de apontamento, contratos) também vão para assinatura.
 // ============================================================
@@ -147,7 +147,7 @@ export async function solicitarAssinaturaFicha(candidatoId, html, usuario) {
   const pdf = await htmlParaPdf(html);
   const signatarios = [...new Set([email, ...cfg.signatariosEmpresa])];
   const nomeLimpo = String(cand.nome || 'cooperado').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 80);
-  const marca = process.env.MARCA_NOME || 'ATESA';
+  const marca = process.env.MARCA_NOME || 'GOLDCOOPER';
   const [r] = await pool.query(
     `INSERT INTO assinaturas_eletronicas
       (candidato_id, documento, etapa, nome_arquivo, mensagem, pdf_original, signatarios_json, assinados_json, criado_por_id, criado_por_nome, proxima_tentativa_em)
