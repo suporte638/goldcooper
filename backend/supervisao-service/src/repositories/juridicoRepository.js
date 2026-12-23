@@ -12,7 +12,7 @@ export const TIPOS_PROCESSO = {
   trabalhista: 'Trabalhista', civel: 'Cível', tributario: 'Tributário', previdenciario: 'Previdenciário',
   administrativo: 'Administrativo', criminal: 'Criminal', outro: 'Outro',
 };
-export const POLOS = { passivo: 'ATESA é ré (polo passivo)', ativo: 'ATESA é autora (polo ativo)', terceiro: 'Terceiro interessado' };
+export const POLOS = { passivo: 'Cooperativa é ré (polo passivo)', ativo: 'Cooperativa é autora (polo ativo)', terceiro: 'Terceiro interessado' };
 export const RISCOS = { provavel: 'Provável', possivel: 'Possível', remoto: 'Remoto' };
 export const STATUS_PROCESSO = { ativo: 'Em andamento', suspenso: 'Suspenso', acordo: 'Acordo', encerrado: 'Encerrado', arquivado: 'Arquivado' };
 export const TIPOS_PRAZO = { prazo: 'Prazo processual', audiencia: 'Audiência', pericia: 'Perícia', reuniao: 'Reunião', resposta: 'Resposta a notificação', outro: 'Outro' };

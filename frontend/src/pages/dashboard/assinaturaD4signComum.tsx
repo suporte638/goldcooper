@@ -6,6 +6,7 @@ import {
   obterSituacaoD4sign, cancelarAssinatura, tentarAssinaturaNovamente, abrirPdfEnviado,
 } from '../../api/assinaturaApi';
 import { abrirDocumento } from '../../api/beneficiosApi';
+import { baixarDocumentoJuridico } from '../../api/juridicoApi';
 import { formatarDataHora } from '../../utils/formatters';
 
 /** Situação da D4Sign nesta cooperativa; null enquanto carrega ou sem permissão. */
@@ -41,9 +42,13 @@ const botao = (cor: string, contorno = false): React.CSSProperties => ({
   border: `1px solid ${cor}`, background: contorno ? '#fff' : cor, color: contorno ? cor : '#fff',
 });
 
-/** Abre o PDF assinado (ficha e folha ficam nos documentos do cooperado). */
+/** Abre o PDF assinado: ficha/folha ficam nos documentos do cooperado; contrato, nos anexos do contrato. */
 function abrirAssinado(envio: AssinaturaEletronica): Promise<void> {
   if (!envio.documento_assinado_id) return Promise.resolve();
+  if (envio.documento === 'contrato') {
+    const nome = String(envio.nome_arquivo || 'contrato').replace(/\.[a-z0-9]+$/i, '') + '_assinado.pdf';
+    return baixarDocumentoJuridico(envio.documento_assinado_id, nome);
+  }
   return abrirDocumento(envio.documento_assinado_id);
 }
 

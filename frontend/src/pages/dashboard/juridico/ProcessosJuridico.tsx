@@ -15,7 +15,7 @@ export function modalProcesso(opcoes: OpcoesJuridico | null, aoSalvar: (p: Proce
       { nome: 'numero', rotulo: 'Número do processo', placeholder: '0000000-00.0000.0.00.0000', largura: 'metade' },
       { nome: 'tipo', rotulo: 'Tipo', tipo: 'select', obrigatorio: true, opcoes: opcoesDe(opcoes?.tiposProcesso), largura: 'metade' },
       { nome: 'assunto', rotulo: 'Assunto / pedido', obrigatorio: true, placeholder: 'Ex.: Reconhecimento de vínculo empregatício' },
-      { nome: 'polo', rotulo: 'Posição da ATESA', tipo: 'select', obrigatorio: true, opcoes: opcoesDe(opcoes?.polos), largura: 'metade' },
+      { nome: 'polo', rotulo: 'Posição da cooperativa', tipo: 'select', obrigatorio: true, opcoes: opcoesDe(opcoes?.polos), largura: 'metade' },
       { nome: 'parte_contraria', rotulo: 'Parte contrária', largura: 'metade' },
       campoCooperado(),
       campoEmpresa(opcoes, false, 'Cliente envolvido'),
@@ -91,7 +91,7 @@ export const ProcessosJuridico: React.FC<{ opcoes: OpcoesJuridico | null; abrirI
         </div>
         <div style={{ padding: '0 24px 24px' }}>
           <Ficha itens={[
-            ['Tipo', opcoes?.tiposProcesso[p.tipo] ?? p.tipo], ['Posição da ATESA', opcoes?.polos[p.polo] ?? p.polo], ['Parte contrária', p.parte_contraria],
+            ['Tipo', opcoes?.tiposProcesso[p.tipo] ?? p.tipo], ['Posição da cooperativa', opcoes?.polos[p.polo] ?? p.polo], ['Parte contrária', p.parte_contraria],
             ['Cooperado', p.cooperado_nome ? `${p.cooperado_nome} (mat. ${p.cooperado_matricula ?? '—'})` : null], ['Cliente', p.nome_empresa],
             ['Tribunal / vara', [p.tribunal, p.vara].filter(Boolean).join(' · ')], ['Comarca', [p.comarca, p.uf].filter(Boolean).join('/')], ['Fase', p.fase],
             ['Distribuição', data(p.data_distribuicao)], ['Encerramento', data(p.data_encerramento)],
